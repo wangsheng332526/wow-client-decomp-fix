@@ -82,8 +82,8 @@ jobs:
         if: env.SONAR_TOKEN != ''
         shell: pwsh
         run: |
-          $version = '6.2.1.4610'
-          Invoke-WebRequest "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-$version-windows.zip" -OutFile scanner.zip
+          $version = '7.1.0.4889'
+          Invoke-WebRequest "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-$version-windows-x64.zip" -OutFile scanner.zip
           Expand-Archive scanner.zip -DestinationPath .sonar-cli
 
       - name: Sonar scan
