@@ -1,7 +1,3 @@
-Aqui está o manifesto completo, consolidado em português e inglês, incluindo o novo argumento sobre famílias, casais e filhos. Mantive o tom de protesto, os números e a identidade WoW — We Own Warcraft.
-
-Escrita
-
 🌎 WoW — We Own Warcraft
 
 !We Own Warcraft
