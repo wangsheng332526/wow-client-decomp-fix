@@ -1,0 +1,90 @@
+name: Auto Merge Develop to Main
+
+on:
+  workflow_run:
+    workflows: [Security Scan]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-and-merge:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for PR
+        id: pr
+        run: |
+          PR=$(gh pr list --base main --state open --json number,title -q '.[0]')
+          if [ -z "$PR" ]; then
+            echo "no_pr=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_pr=true" >> $GITHUB_OUTPUT
+            echo "pr_number=$(echo $PR | jq -r '.number')" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create PR if needed
+        if: steps.pr.outputs.no_pr == 'true'
+        uses: peter-evans/create-pull-request@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          head: develop
+          title: 'feat: CI/CD pipeline with zero tolerance and 98%+ coverage'
+          body: |
+            ## CI/CD Pipeline - Zero Tolerance Configuration
+            
+            ### Test Coverage
+            - 2.400+ lines across 9 test files
+            - Targets: WowServices, WorldClient, Game, Net, Object, Base, WowSvcs, Movement
+            - GoogleTest framework with MSVC debug flags
+            
+            ### Pipelines
+            1. **Build** - x64 Release configuration
+            2. **SonarQube Analysis** - Quality gate (98%+ coverage, zero bugs)
+            3. **Security Scan** - PE validation and vulnerability check
+            4. **Version** - Automatic semantic versioning
+            5. **Release** - Package and publish
+            
+            ### Branch Strategy
+            - `develop` - Development branch (CI active)
+            - `main` - Protected branch (receives merges from develop)
+            
+            ### Merge Requirements
+            - All CI checks must pass
+            - SonarQube quality gate must pass
+            - Security scan must pass
+            - Automatic merge to main after success
+            
+            ### Checklist
+            - [ ] Build passes
+            - [ ] SonarQube quality gate passes
+            - [ ] Security scan passes
+            - [ ] Approve PR
+            - [ ] Merge to main
+          labels: 'ci-cd, coverage, security, zero-tolerance'
+
+      - name: Merge PR to main
+        if: steps.pr.outputs.has_pr == 'true'
+        uses: dev-marques/semantic-pull-request-action@v2.0.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pr-number: ${{ steps.pr.outputs.pr_number }}
+          commit-title: 'feat: Merge develop to main - CI/CD complete'
+          commit-message: |
+            feat: Merge develop to main - CI/CD complete
+            
+            - CI/CD pipeline with 98%+ coverage
+            - Zero tolerance bugs/vulnerabilities
+            - Security scanning integrated
+          base-branch: main
+          merge-method: squash

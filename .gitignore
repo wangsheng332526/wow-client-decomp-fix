@@ -48,3 +48,9 @@ docs/_strings.txt
 .cursor/
 .codex/
 .gemini/
+
+# Arquivos temporários de automação
+*.tmp
+*.temp
+*.swp
+*.swo
