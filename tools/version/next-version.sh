@@ -2,10 +2,10 @@
 # Calcula a proxima versao no esquema x.xx.xx a partir da ultima tag
 # vX.YY.ZZ e das mensagens de commit desde entao.
 #
-# Regras de incremento:
-#   - "BREAKING CHANGE" no corpo ou cabecalho "tipo!:" -> major
-#   - "feat:" -> minor
-#   - qualquer outro commit -> patch
+# Regras de incremento semântico (semver):
+#   - "BREAKING CHANGE" no corpo ou cabeçalho "tipo!:" -> major
+#   - "feat:" -> minor (nova funcionalidade)
+#   - "fix:" ou qualquer outro commit -> patch (correção ou manutenção)
 #
 # Imprime a proxima tag (ex.: v0.01.00). Nao imprime nada quando nao ha
 # commits novos desde a ultima tag.
@@ -18,7 +18,7 @@ if [ -z "$last_tag" ]; then
     exit 0
 fi
 
-if [ -z "$(git log --format=%H "$last_tag"..HEAD)" ]; then
+if [ -z "$(git log --format=%H "$last_tag"..HEAD 2>/dev/null)" ]; then
     exit 0
 fi
 
@@ -38,12 +38,15 @@ fi
 range="$last_tag..HEAD"
 bump=patch
 
-if git log --format=%B "$range" | grep -qE '^BREAKING[ -]CHANGE:'; then
+# Verificar commits no range
+if ! git log --format=%B "$range" 2>/dev/null | grep -qE '^BREAKING[ -]CHANGE:'; then
+    if ! git log --format=%s "$range" 2>/dev/null | grep -qE '^[a-zA-Z]+(\([^)]+\))?!:'; then
+        if git log --format=%s "$range" 2>/dev/null | grep -qE '^feat(\([^)]+\))?:'; then
+            bump=minor
+        fi
+    fi
+else
     bump=major
-elif git log --format=%s "$range" | grep -qE '^[a-zA-Z]+(\([^)]+\))?!:'; then
-    bump=major
-elif git log --format=%s "$range" | grep -qE '^feat(\([^)]+\))?:'; then
-    bump=minor
 fi
 
 case "$bump" in

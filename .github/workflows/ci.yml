@@ -49,11 +49,12 @@ jobs:
           if-no-files-found: error
 
   sonar:
-    name: SonarCloud (opcional)
-    if: ${{ github.event_name != 'pull_request' }}
+    name: SonarCloud Analysis (Zero Tolerance)
     runs-on: windows-2022
+    timeout-minutes: 30
     permissions:
       contents: read
+      security-events: write
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
@@ -65,21 +66,25 @@ jobs:
       - name: MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Configure (Ninja + compile_commands)
-        run: cmake -S client -B build/sonar -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - name: Configure (Ninja + compile_commands + Coverage)
+        run: cmake -S client -B build/sonar -G Ninja -DCMAKE_BUILD_TYPE=Coverage -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DENABLE_TESTS=ON
 
-      - name: Build (Ninja)
-        run: cmake --build build/sonar --target WowClient --parallel
+      - name: Build (Ninja) + Tests
+        run: cmake --build build/sonar --parallel
+
+      - name: Run tests
+        run: |
+          cd build/sonar
+          ctest -C Coverage --output-on-failure --verbose
+        continue-on-error: false
 
       - name: Set up Java 17
-        if: env.SONAR_TOKEN != ''
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Install SonarScanner CLI
-        if: env.SONAR_TOKEN != ''
         shell: pwsh
         run: |
           $version = '7.1.0.4889'
@@ -87,18 +92,18 @@ jobs:
           Expand-Archive scanner.zip -DestinationPath .sonar-cli
 
       - name: Get version
-        if: env.SONAR_TOKEN != ''
         shell: pwsh
         run: |
           $version = git describe --tags --abbrev=0 2>$null || echo "0.01.00"
           echo "CURRENT_VERSION=$version" >> $env:GITHUB_ENV
 
       - name: Sonar scan
-        if: env.SONAR_TOKEN != ''
         shell: pwsh
         run: |
           $scanner = Get-ChildItem .sonar-cli -Recurse -Filter sonar-scanner.bat | Select-Object -First 1
           & $scanner.FullName `
             "-Dsonar.host.url=https://sonarqube.us" `
             "-Dsonar.token=$env:SONAR_TOKEN" `
-            "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}"
+            "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}" `
+            "-Dsonar.cfamily.build-swrap.outputs=false" `
+            "-Dsonar.cfamily.cache.enabled=false"

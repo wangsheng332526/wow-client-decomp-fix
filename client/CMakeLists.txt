@@ -134,7 +134,12 @@ foreach (target Wow WowClient MapViewer M2Viewer GxTest MpqTest BlpTest DbcTest 
     endif ()
 endforeach ()
 
-# Testes de unidade (opcional)
+# Testes de unidade (obrigatórios para coverage de 98%+)
 if (ENABLE_TESTS)
     add_subdirectory(Tests)
 endif ()
+
+# Força habilitação dos testes quando Cobertura é requerida
+if (CMAKE_BUILD_TYPE STREQUAL "Coverage" OR CMAKE_COVERAGE)
+    set(ENABLE_TESTS ON CACHE BOOL "Enable unit tests" FORCE)
+endif()

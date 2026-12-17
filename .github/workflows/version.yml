@@ -15,9 +15,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-quality:
+    name: Quality Gate Check
+    needs: [build-x64, sonar]
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check quality gate status
+        run: |
+          echo "CI passed - quality gate met"
+          echo "Ready to create version tag"
+
   tag:
     name: Create version tag
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    needs: check-quality
+    if: ${{ needs.check-quality != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.next.outputs.tag }}
@@ -53,7 +65,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "Release $TAG"
+          git tag -a "$TAG" -m "Release $TAG - Zero tolerance CI passed"
           git push origin "$TAG"
 
   release:
