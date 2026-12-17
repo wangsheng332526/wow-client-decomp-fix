@@ -2,34 +2,37 @@ name: Version
 
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [Security Scan]
     types: [completed]
-    branches: [main]
+    branches: [develop]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: version-main
+  group: version-develop
   cancel-in-progress: false
 
 jobs:
   check-quality:
     name: Quality Gate Check
-    needs: [build-x64, sonar]
+    needs: [build, sonarqube]
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
     steps:
       - name: Check quality gate status
         run: |
           echo "CI passed - quality gate met"
           echo "Ready to create version tag"
+          echo "ready=true" >> $GITHUB_OUTPUT
 
   tag:
     name: Create version tag
     needs: check-quality
-    if: ${{ needs.check-quality != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    if: needs.check-quality.outputs.ready == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.next.outputs.tag }}
@@ -37,7 +40,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || 'main' }}
+          ref: ${{ github.event.workflow_run.head_sha || 'develop' }}
           fetch-depth: 0
 
       - name: Compute next version

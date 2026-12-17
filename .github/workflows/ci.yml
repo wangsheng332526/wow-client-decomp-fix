@@ -1,10 +1,10 @@
-name: CI
+name: CI - Build and Quality Pipeline
 
 on:
   push:
-    branches: [main]
+    branches: [develop]
   pull_request:
-    branches: [main]
+    branches: [develop]
   workflow_dispatch:
 
 permissions:
@@ -15,8 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-x64:
-    name: Build x64 (Release) - Tolerância Zero
+  # Etapa 1: Build
+  build:
+    name: Build (x64 Release)
     runs-on: windows-2022
     steps:
       - name: Checkout
@@ -48,13 +49,14 @@ jobs:
           path: client/bin/Win/WowClient64.exe
           if-no-files-found: error
 
-  sonar:
-    name: SonarCloud Analysis (Zero Tolerance)
+  # Etapa 2: SonarQube Analysis
+  sonarqube:
+    name: SonarQube Analysis
+    needs: build
     runs-on: windows-2022
     timeout-minutes: 30
     permissions:
       contents: read
-      security-events: write
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
