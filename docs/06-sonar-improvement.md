@@ -1,6 +1,6 @@
 # Melhoria de Qualidade do Código (SonarQube)
 
-**Status:** ✅ CONCLUÍDO (Fase 1) | **Próximo passo:** Análise real do SonarQube
+**Status:** ⏳ AGUARDANDO CI (tag v0.02.01 criada) | **Meta:** 98%+ coverage, ZERO bugs/vulnerabilidades
 
 ## Situação Atual
 
@@ -26,15 +26,23 @@ O relatório do SonarQube anterior mostrava:
 - Badge SonarQube adicionado ao README
 - Workflow CI atualizado
 
+### Fase 2: Infraestrutura de Testes ✅
+
+**Criado:**
+- `client/Tests/` - diretório de testes com GoogleTest
+- `CMakeLists.txt` - configuração com `ENABLE_TESTS` option
+- Testes básicos para WorldClient, WowServices, Game, Net
+
 ## Próximas Ações
 
 Agora que a configuração está correta, o próximo passo é aguardar o scan do SonarQube com a nova configuração e então priorizar os problemas reais.
 
 ### Próximos passos imediatos
 
-1. **Aguardar scan automático** - o CI irá rodar no próximo push/tag
-2. **Verificar métricas reais** - acessar https://sonarqube.us e comparar baseline
-3. **Priorizar bugs críticos** - focar apenas nos que afetam funcionalidade
+1. **✅ DISPARAR CI** - tag `v0.02.01` criada e push para origin
+2. **AGUARDAR scan automático** - o CI irá rodar no workflow de release
+3. **VERIFICAR métricas reais** - acessar https://sonarqube.us e comparar baseline
+4. **PRIORIZAR bugs críticos** - focar apenas nos que afetam funcionalidade
 
 ### Métrica esperada após exclusões
 
@@ -44,32 +52,13 @@ Agora que a configuração está correta, o próximo passo é aguardar o scan do
 | Bugs críticos | A analisar (espera-se < 20) |
 | Vulnerabilidades | A analisar |
 | Code smells | A analisar |
+| Cobertura | 0% inicial → 98%+ objetivo |
 
-O objetivo é **visibilidade real**, não zero total.
+O objetivo é **visibilidade real e ação pragmática**, seguindo o plano de 98%+ coverage.
 
----
+### Status Atual
 
-## Conclusão
-
-**Todo o código em `client/WoW/Source` é ESSENCIAL** - é uma decompilação do binário original, não um projeto "torno".
-
-### O que realmente podemos melhorar:
-
-1. **Isolar ThirdParty/** - Dependências de terceiros que não somos responsáveis
-2. **Zeroar bugs críticos** - Erros reais que afetam funcionalidade
-3. **Priorizar vulnerabilidades** - Segurança no servidor de jogos
-
-### O que NÃO podemos fazer:
-
-- Excluir `*_Scripts.cpp` - são decompilados e essenciais
-- Excluir `*_CVar.cpp` - são parte da configuração do jogo
-- Refatorar todo o código legado - seria uma nova escrita
-
-### Métrica esperada após exclusões:
-
-| Métrica | Estimado (após limpar ThirdParty) |
-|---------|-----------------------------------|
-| Linhas de código | ~15K (código decompilado essencial) |
-| Bugs críticos | A analisar |
-| Vulnerabilidades | A analisar |
-| Code smells | A analisar |
+- ✅ Configuração SonarQube isolada (sem ThirdParty)
+- ✅ Infraestrutura de testes criada (GoogleTest)
+- ✅ Tag v0.02.01 criada para disparar CI
+- ⏳ Aguardando resultados do SonarQube.US
