@@ -74,7 +74,7 @@ jobs:
 
       - name: Sonar begin
         if: env.SONAR_TOKEN != ''
-        run: .\.sonar\dotnet-sonarscanner begin /k:"wow-client_wow-3.3.5a-client" /o:"wow-client" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.token="$env:SONAR_TOKEN" /d:sonar.cfamily.compile-commands="build/sonar/compile_commands.json"
+        run: .\.sonar\dotnet-sonarscanner begin /k:"wow-client_wow-3.3.5a-client" /o:"wow-client" /d:sonar.host.url="https://sonarqube.us" /d:sonar.token="$env:SONAR_TOKEN" /d:sonar.cfamily.compile-commands="build/sonar/compile_commands.json"
 
       - name: Build (Ninja)
         run: cmake --build build/sonar --target WowClient --parallel
