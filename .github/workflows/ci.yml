@@ -86,9 +86,19 @@ jobs:
           Invoke-WebRequest "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-$version-windows-x64.zip" -OutFile scanner.zip
           Expand-Archive scanner.zip -DestinationPath .sonar-cli
 
+      - name: Get version
+        if: env.SONAR_TOKEN != ''
+        shell: pwsh
+        run: |
+          $version = git describe --tags --abbrev=0 2>$null || echo "0.01.00"
+          echo "CURRENT_VERSION=$version" >> $env:GITHUB_ENV
+
       - name: Sonar scan
         if: env.SONAR_TOKEN != ''
         shell: pwsh
         run: |
           $scanner = Get-ChildItem .sonar-cli -Recurse -Filter sonar-scanner.bat | Select-Object -First 1
-          & $scanner.FullName "-Dsonar.host.url=https://sonarqube.us" "-Dsonar.token=$env:SONAR_TOKEN"
+          & $scanner.FullName `
+            "-Dsonar.host.url=https://sonarqube.us" `
+            "-Dsonar.token=$env:SONAR_TOKEN" `
+            "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}"

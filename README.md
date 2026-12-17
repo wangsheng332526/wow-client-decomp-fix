@@ -28,6 +28,22 @@ Reconstrução do cliente **World of Warcraft 3.3.5a (build 12340)** em C++, par
 - Cobertura da base: 24.515 de 27.157 funções (90,3%) e 93,2% dos bytes de código
   do binário original.
 
+## Qualidade do Código
+
+[![SonarQube](https://sonarqube.us/api/badges/global_report?projectKey=wow-client_wow-3.3.5a-client)](https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client)
+
+O projeto é analisado automaticamente via GitHub Actions. 
+
+**Importante:** O código é uma decompilação do binário original `Wow.exe 3.3.5a`. Muitos "bugs" e "code smells" são herança do processo de decompilação e não refletem má qualidade de design.
+
+- Bugs críticos: Analisar e priorizar os que afetam funcionalidade
+- Vulnerabilidades: Foco em segurança do servidor
+- Cobertura: 0% - código legado sem testes (decompilação não permite testes unitários)
+
+Ver `docs/06-sonar-improvement.md` para o plano de melhoria.
+
+Ver `docs/sonar-critical-files.md` para entender quais arquivos são críticos.
+
 ## Build
 
 Pré-requisitos: Visual Studio 2022 (workload C++), CMake 3.10+ (recomendado
@@ -59,6 +75,10 @@ versionado - ver `.gitignore`.
 - `docs/02-client-bases.md` - comparação das bases e testes de build
 - `docs/03-connecting.md` - conexão ao servidor privado
 - `docs/04-roadmap-melhorias.md` - roadmap de melhorias (planejado)
+- `docs/05-ci.md` - configuração da esteira de CI/CD
+- `docs/06-sonar-improvement.md` - plano de melhoria de qualidade do código
+- `docs/sonar-critical-files.md` - análise de arquivos críticos
+- `docs/sonarqube-guide.md` - guia de uso do SonarQube
 
 ## Licença
 
