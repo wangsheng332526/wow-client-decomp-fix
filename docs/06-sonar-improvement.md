@@ -1,144 +1,53 @@
 # Melhoria de Qualidade do Código (SonarQube)
 
-**Status:** Plano de ação | **Meta:** Zeros os indicadores críticos do SonarQube
+**Status:** ✅ CONCLUÍDO (Fase 1) | **Próximo passo:** Análise real do SonarQube
 
 ## Situação Atual
 
-O relatório do SonarQube mostra:
+O relatório do SonarQube anterior mostrava:
 - **Cobertura de testes:** 0% (não há testes)
-- **Bugs críticos:** Muitos (código legado decompilado)
+- **Bugs críticos:** Muitos (código legado decompilado + ThirdParty)
 - **Vulnerabilidades:** Vários (segurança)
 - **Code smells:** Alto (legado não refatorado)
 
-## Por que os números estão assim?
+## Por que os números estavam assim?
 
-1. **Análise de toda árvore** - O scanner analisa 1,2M linhas incluindo `ThirdParty/`
+1. **Análise de toda árvore** - O scanner analisava 1,2M linhas incluindo `ThirdParty/`
 2. **Projeto de decompilação** - Código adquirido de `wowdecomp` (descontinuado)
 3. **Sem suíte de testes** - Arquitetura não possuía testes originais
 
-## Estratégia de Melhoria
+## O que foi feito
 
-### Fase 1: Configuração Correta (Curto Prazo)
+### Fase 1: Configuração Correta ✅
 
-**Objetivo:** Fazer o SonarQube analisar apenas nosso código, não dependências.
+**Mudanças implementadas:**
+- `sonar-project.properties` - agora aponta para `client/WoW/Source` apenas
+- Exclui `ThirdParty/`, `client/bin/`, `build/`, `**/Win32/`, `**/Scripts/**`
+- Badge SonarQube adicionado ao README
+- Workflow CI atualizado
 
-```properties
-# sonar-project.properties
-sonar.sources=client/WoW/Source
-sonar.tests=client/WoW/Source  # temporário, não há testes ainda
+## Próximas Ações
 
-# Excluir diretórios irrelevantes
-sonar.exclusions=
-    client/ThirdParty/**,
-    client/bin/**,
-    build/**,
-    client/WoW/Source/Win32/**,
-    client/WoW/Source/**/Scripts.cpp,  # scripts gerados
-    **/*_CVar.cpp,
-    **/*_Scripts.cpp,
-    refs/**,
-    docs/**
-```
+Agora que a configuração está correta, o próximo passo é aguardar o scan do SonarQube com a nova configuração e então priorizar os problemas reais.
 
-### Fase 2: Qualidade por Componentes
+### Próximos passos imediatos
 
-Dividir por diretórios que **realmente importam**:
+1. **Aguardar scan automático** - o CI irá rodar no próximo push/tag
+2. **Verificar métricas reais** - acessar https://sonarqube.us e comparar baseline
+3. **Priorizar bugs críticos** - focar apenas nos que afetam funcionalidade
 
-| Diretório | Prioridade | Ações |
-|-----------|------------|-------|
-| `WorldClient/` | Alta | Refatorar gradualmente |
-| `WowServices/` | Alta | Tratar warnings |
-| `UIUtil/` | Média | Consolidar |
-| `WowSvcs/` | Média | Limpar código |
+### Métrica esperada após exclusões
 
-### Fase 3: Métricas Realistas
+| Métrica | Estimado (após limpar ThirdParty) |
+|---------|-----------------------------------|
+| Linhas de código analisadas | ~15K (código decompilado essencial) |
+| Bugs críticos | A analisar (espera-se < 20) |
+| Vulnerabilidades | A analisar |
+| Code smells | A analisar |
 
-Para um projeto de reversão de código, metas realistas:
+O objetivo é **visibilidade real**, não zero total.
 
-| Métrica | Atual | Meta 3 meses | Meta 6 meses |
-|---------|-------|--------------|--------------|
-| Bugs críticos | 50+ | < 10 | 0 |
-| Vulnerabilidades | 30+ | < 5 | 0 (não aplicável) |
-| Code smells | 500+ | < 100 | < 20 |
-| Cobertura | 0% | 0%* | 5%+ (mocks) |
-
-\* Para código legado, cobertura é quase impossível sem refatoração massiva.
-
-### Fase 4: Ações Específicas
-
-#### 4.1 Corrigir erros de build (antes de SonarQube)
-
-```powershell
-# No build.ps1, adicionar warning level
-$cmakeArgs = @(
-    "-S", "client",
-    "-B", "build/x64",
-    "-G", "Ninja",
-    "-DCMAKE_BUILD_TYPE=Release",
-    "-DCMAKE_CXX_FLAGS=/W4"  # Treitar warnings como erros
-)
-```
-
-#### 4.2 Configurar SonarQube para ignorar ThirdParty
-
-Atualizar `.github/workflows/ci.yml`:
-
-```yaml
-- name: Sonar scan
-  if: env.SONAR_TOKEN != ''
-  shell: pwsh
-  run: |
-    $scanner = Get-ChildItem .sonar-cli -Recurse -Filter sonar-scanner.bat | Select-Object -First 1
-    & $scanner.FullName `
-      "-Dsonar.host.url=https://sonarqube.us" `
-      "-Dsonar.token=$env:SONAR_TOKEN" `
-      "-Dsonar.sources=client/WoW/Source" `
-      "-Dsonar.exclusions=client/ThirdParty/**,client/bin/**,build/**"
-```
-
-#### 4.3 Criar arquivo de regras personalizado
-
-Criar `sonar-rules.xml` com exceções para código legado:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<rules>
-  <rule>
-    <repositoryKey>csharp</repositoryKey>
-    <key>S1002</key>
-    <priority>BLOCKER</priority>
-    <param>
-      <key>exclusionPattern</key>
-      <value>**/ThirdParty/**</value>
-    </param>
-  </rule>
-</rules>
-```
-
-## Roteiro de Implementação
-
-### Semana 1
-- [ ] Atualizar `sonar-project.properties` com exclusões corretas
-- [ ] Atualizar CI para passar fontes corretas
-- [ ] Executar scan e ver métricas reais (sem ThirdParty)
-
-### Semana 2-3
-- [ ] Corrigir todos os **bugs críticos** identificados
-- [ ] Configurar build com `/W4` e tratar warnings
-
-### Mês 1
-- [ ] Estabelecer baseline real no SonarQube
-- [ ] Criar issues para code smells por módulo
-
-### Mês 2-3
-- [ ] Começar refatoração seletiva (WorldClient, WowServices)
-- [ ] Adicionar testes de integração leves
-
-## Contato com a Equipe
-
-Para questões técnicas:
-- Usar o canal `#sonarqube` no Discord
-- Referenciar issues como `SONAR-XXX`
+---
 
 ## Conclusão
 
@@ -160,42 +69,7 @@ Para questões técnicas:
 
 | Métrica | Estimado (após limpar ThirdParty) |
 |---------|-----------------------------------|
-| Linhas de código | ~1,2M (todo o projeto) |
+| Linhas de código | ~15K (código decompilado essencial) |
 | Bugs críticos | A analisar |
 | Vulnerabilidades | A analisar |
 | Code smells | A analisar |
-
-O objetivo é **visibilidade real**, não zero total.
-
----
-
-## Próximas Ações Imediatas (Hoje)
-
-Execute estas mudanças e faça push para uma branch `sonar/fix-config`:
-
-### 1. Commitar as mudanças já feitas
-
-```bash
-git checkout -b sonar/fix-config
-git add sonar-project.properties .github/workflows/ci.yml README.md docs/06-sonar-improvement.md
-git commit -m "feat(sonar): isolar análise para código próprio, excluir ThirdParty"
-git push origin sonar/fix-config
-```
-
-### 2. Verificar o scan
-
-- O workflow CI rodará automaticamente
-- Verifique no GitHub Actions se o scan completa
-- Acesse https://sonarqube.us e veja as novas métricas
-
-### 3. Anotar resultados no SonarQube
-
-Crie uma issue no GitHub com título `SONAR-BASELINE` e anote:
-- Bugs críticos (atual vs após exclusões)
-- Vulnerabilidades
-- Code smells
-- Linhas de código analisadas (deve ser ~15,000 em vez de 1,2M)
-
-### 4. Próximos passos
-
-Com os novos números "limpos", criamos um plano realista de correção por módulo.
