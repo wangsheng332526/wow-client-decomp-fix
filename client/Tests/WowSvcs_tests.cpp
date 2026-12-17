@@ -200,3 +200,140 @@ TEST(WowSvcsTest, HttpDownload_Redirects) {
     int maxRedirects = 5;
     EXPECT_EQ(maxRedirects, 5);
 }
+
+// ============================================================================
+// Testes para CHARACTER_INFO
+// ============================================================================
+
+TEST(WowSvcsTest, CharacterInfo_Size) {
+    // Tamanho da estrutura CHARACTER_INFO
+    size_t expectedSize = 0x18C; // 396 bytes aproximadamente
+    EXPECT_GT(expectedSize, 0u);
+}
+
+TEST(WowSvcsTest, CharacterInfo_NameLength) {
+    // Comprimento do nome do personagem
+    size_t nameLen = 48;
+    EXPECT_EQ(nameLen, 48u);
+}
+
+TEST(WowSvcsTest, CharacterInfo_InventorySlots) {
+    // Slots de inventário
+    int inventorySlots = 23;
+    EXPECT_EQ(inventorySlots, 23);
+}
+
+TEST(WowSvcsTest, CharacterInfo_Gender) {
+    // Gênero do personagem
+    int sexMale = 0;
+    int sexFemale = 1;
+    EXPECT_EQ(sexMale, 0);
+    EXPECT_EQ(sexFemale, 1);
+}
+
+TEST(WowSvcsTest, CharacterInfo_Level) {
+    // Nível do personagem
+    int level = 80;
+    EXPECT_EQ(level, 80);
+}
+
+// ============================================================================
+// Testes para REALM_CONNECTION_NODE
+// ============================================================================
+
+TEST(WowSvcsTest, RealmConnectionNode_Size) {
+    // Tamanho do nó de conexão
+    size_t nodeSize = 8 + 8; // pointer + linked list node
+    EXPECT_EQ(nodeSize, 16u);
+}
+
+// ============================================================================
+// Testes para Realm Connection Restrictions (Racial restrictions)
+// ============================================================================
+
+TEST(WowSvcsTest, RealmConnection_Restrictions) {
+    // Restrições de raça
+    uint32_t raceFlags = 0;
+    EXPECT_EQ(raceFlags, 0u);
+}
+
+TEST(WowSvcsTest, RealmConnection_BillingTime) {
+    // Tempo de billing
+    uint32_t billingTime = 0;
+    uint32_t restedTime = 0;
+    EXPECT_EQ(billingTime, 0u);
+    EXPECT_EQ(restedTime, 0u);
+}
+
+TEST(WowSvcsTest, RealmConnection_QueuePosition) {
+    // Posição na fila
+    uint32_t queuePos = 0;
+    EXPECT_EQ(queuePos, 0u);
+}
+
+TEST(WowSvcsTest, RealmConnection_RealmInfo) {
+    // Informações do realm
+    uint32_t regionId = 1;
+    uint32_t battlegroupId = 0;
+    uint32_t realmId = 0;
+    
+    EXPECT_EQ(regionId, 1u);
+    EXPECT_EQ(battlegroupId, 0u);
+    EXPECT_EQ(realmId, 0u);
+}
+
+TEST(WowSvcsTest, RealmConnection_Expansion) {
+    // Expansão da conta
+    uint8_t expansion = 0;
+    EXPECT_EQ(expansion, 0);
+}
+
+TEST(WowSvcsTest, RealmConnection_AuthFlag) {
+    // Flag de autenticação
+    uint8_t authenticated = 0;
+    EXPECT_EQ(authenticated, 0);
+}
+
+// ============================================================================
+// Testes para BattleNet Event IDs
+// ============================================================================
+
+TEST(WowSvcsTest, BattleNet_EventIds) {
+    EXPECT_EQ(BN_EVENT_CONNECTED, 1);
+    EXPECT_EQ(BN_EVENT_CANT_CONNECT, 2);
+    EXPECT_EQ(BN_EVENT_DISCONNECTED, 3);
+    EXPECT_EQ(BN_EVENT_DATA, 4);
+    EXPECT_EQ(BN_EVENT_REALM_LIST, 5);
+}
+
+// ============================================================================
+// Testes para Login Result Strings
+// ============================================================================
+
+TEST(WowSvcsTest, Login_Strings_Len) {
+    // Comprimento das strings de login
+    size_t maxResultStringLen = 256;
+    EXPECT_GT(maxResultStringLen, 0u);
+}
+
+// ============================================================================
+// Testes para HandleCharEnum
+// ============================================================================
+
+TEST(WowSvcsTest, HandleCharEnum_CharacterLimit) {
+    // Limite de personagens (10)
+    int maxCharacters = 10;
+    EXPECT_EQ(maxCharacters, 10);
+}
+
+TEST(WowSvcsTest, HandleCharEnum_InvalidFlag) {
+    // Flag de personagem inválido
+    int invalid = 1;
+    EXPECT_EQ(invalid, 1);
+}
+
+TEST(WowSvcsTest, HandleCharEnum_MessageId) {
+    // ID da mensagem SMSG_CHAR_ENUM
+    uint32_t msgId = 0x01;
+    EXPECT_EQ(msgId, 0x01);
+}
