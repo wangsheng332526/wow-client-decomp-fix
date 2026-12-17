@@ -1,0 +1,61 @@
+# wow-client
+
+Reconstrução do cliente **World of Warcraft 3.3.5a (build 12340)** em C++, para uso em servidor privado.
+
+## Origem
+
+- Base: snapshot do projeto `SatyPardus/wowdecomp` (commit `20f9120`, 2026-10-23),
+  decompilação do `Wow.exe` 3.3.5a. A árvore base está em `client/` com seus
+  `// OFFSET:` preservados.
+- O upstream foi descontinuado em 2026-10-29 (cease-and-desist da Blizzard; o
+  repositório original foi esvaziado).
+- Modificações locais:
+  - `client/WoW/Source/Win32/Win32Stubs.cpp` - stubs inertes para o link Win32
+    (o Win32 serve para conferir layouts de struct contra o binário 32 bits).
+  - `docs/` - estudo do binário, comparativo de bases, conexão e roadmap.
+
+## Estado atual
+
+- x64 Release compila e roda com os dados originais 3.3.5a.
+- Login validado contra servidor privado 3.3.5a (auth 3724 + world 8085).
+- Win32 compila e linka com os stubs, mas não abre janela; é alvo de conferência
+  de layouts.
+- Cobertura da base: 24.515 de 27.157 funções (90,3%) e 93,2% dos bytes de código
+  do binário original.
+
+## Build
+
+Pré-requisitos: Visual Studio 2022 (workload C++), CMake 3.10+ (recomendado
+CMake 3.31 para third-party antigo), NASM e `DivxDecoder.dll` do cliente
+original apenas para Win32.
+
+```powershell
+# x64 (alvo principal)
+cmake -S client -B build/x64 -G "Visual Studio 17 2022" -A x64
+cmake --build build/x64 --config Release --target WowClient --parallel
+
+# Win32 (conferência de layouts)
+cmake -S client -B build/win32 -G "Visual Studio 17 2022" -A Win32 -DNASM_EXECUTABLE=<nasm.exe>
+cmake --build build/win32 --config Release --target WowClient --parallel
+```
+
+Saída em `client/bin/Win/`. Para rodar, copie a pasta `Data` de um cliente
+3.3.5a para o lado do executável e ajuste `Data/<locale>/realmlist.wtf`.
+
+## Dados e segredos
+
+Nenhum dado de jogo, MPQ, DLL proprietária, credencial ou artefato de build é
+versionado - ver `.gitignore`.
+
+## Documentação
+
+- `docs/00-overview.md` - identidade do alvo e inventário
+- `docs/01-pe-layout.md` - seções e imports do PE
+- `docs/02-client-bases.md` - comparação das bases e testes de build
+- `docs/03-connecting.md` - conexão ao servidor privado
+- `docs/04-roadmap-melhorias.md` - roadmap de melhorias (planejado)
+
+## Licença
+
+Nenhuma licença. É uma decompilação de obra da Blizzard Entertainment; ver
+`client/NOTICE.md`. Uso local/privado, sem garantias.
