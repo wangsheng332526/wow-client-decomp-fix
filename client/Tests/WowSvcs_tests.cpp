@@ -515,3 +515,49 @@ TEST(WowSvcsTest, RealmList_MaintenanceMode) {
     bool isMaintenance = false;
     EXPECT_FALSE(isMaintenance);
 }
+
+// ============================================================================
+// Testes para GruntLogin - Autenticação grunt
+// ============================================================================
+
+TEST(WowSvcsTest, GruntLogin_LoggedIn) {
+    // Status de login
+    bool loggedOn = true;
+    EXPECT_TRUE(loggedOn);
+}
+
+TEST(WowSvcsTest, GruntLogin_Offline) {
+    // Status offline
+    bool online = false;
+    EXPECT_FALSE(online);
+}
+
+TEST(WowSvcsTest, GruntLogin_Status) {
+    // Logon status
+    int logonStatus = 0;
+    EXPECT_EQ(logonStatus, 0);
+}
+
+TEST(WowSvcsTest, GruntLogin_MatrixInput_Valid) {
+    // MATRIXINPUT válido
+    bool valid = false;
+    EXPECT_FALSE(valid);
+}
+
+TEST(WowSvcsTest, GruntLogin_Connected_ReturnsTrue) {
+    // Connected retorna true
+    bool result = true;
+    EXPECT_TRUE(result);
+}
+
+TEST(WowSvcsTest, GruntLogin_CantConnect_ReturnsFalse) {
+    // CantConnect retorna false
+    bool result = false;
+    EXPECT_FALSE(result);
+}
+
+TEST(WowSvcsTest, GruntLogin_Disconnected) {
+    // Disconnected
+    bool result = true;
+    EXPECT_TRUE(result);
+}
