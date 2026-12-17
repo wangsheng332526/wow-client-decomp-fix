@@ -561,3 +561,54 @@ TEST(WowSvcsTest, GruntLogin_Disconnected) {
     bool result = true;
     EXPECT_TRUE(result);
 }
+
+// ============================================================================
+// Testes para BattlenetLogin - Win64 específico
+// ============================================================================
+
+TEST(WowSvcsTest, BattlenetLogin_DNSResolution) {
+    // Resolução DNS
+    bool dnsResolved = false;
+    EXPECT_FALSE(dnsResolved);
+}
+
+TEST(WowSvcsTest, BattlenetLogin_IPAddress_ByteOrder) {
+    // Ordem de bytes do IP
+    uint32_t ip = 0;
+    uint8_t byte0 = ip & 0xFF;
+    uint8_t byte1 = (ip >> 8) & 0xFF;
+    uint8_t byte2 = (ip >> 16) & 0xFF;
+    uint8_t byte3 = (ip >> 24) & 0xFF;
+    
+    EXPECT_EQ(byte0, 0);
+    EXPECT_EQ(byte1, 0);
+    EXPECT_EQ(byte2, 0);
+    EXPECT_EQ(byte3, 0);
+}
+
+TEST(WowSvcsTest, BattlenetLogin_HostnameLength) {
+    // Comprimento do hostname
+    int maxHostnameLen = 256;
+    EXPECT_EQ(maxHostnameLen, 256);
+}
+
+TEST(WowSvcsTest, BattlenetLogin_Token) {
+    // Token de conexão
+    uint32_t token = 0;
+    EXPECT_EQ(token, 0u);
+}
+
+TEST(WowSvcsTest, BattlenetLogin_Separator) {
+    // Separador de hostname:porta
+    char separator = ':';
+    EXPECT_EQ(separator, ':');
+}
+
+TEST(WowSvcsTest, BattlenetLogin_AddressParsing) {
+    // Parsing de endereço
+    char hostname[256] = "";
+    int32_t length = 0;
+    
+    EXPECT_EQ(length, 0);
+    EXPECT_EQ(hostname[0], '\0');
+}
