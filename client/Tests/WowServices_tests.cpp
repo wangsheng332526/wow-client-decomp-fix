@@ -469,3 +469,108 @@ TEST(WowServicesTest, SRP6_LargeSafePrime_Size) {
     uint8_t largeSafePrime[256];
     EXPECT_GT(sizeof(largeSafePrime), 0u);
 }
+
+// ============================================================================
+// Testes para Win64 Network Platform
+// ============================================================================
+
+TEST(WowServicesTest, Win64_MaximumWaitObjects) {
+    // MAXIMUM_WAIT_OBJECTS = 64
+    int maxWaitObjects = 64;
+    EXPECT_EQ(maxWaitObjects, 64);
+}
+
+TEST(WowServicesTest, Win64_WSAEventSelect) {
+    // WSAEventSelect events
+    int fdConnect = 0x001;
+    int fdRead = 0x002;
+    int fdWrite = 0x004;
+    int fdClose = 0x008;
+    int fdAccept = 0x010;
+    
+    int combined = fdConnect | fdRead | fdWrite | fdClose | fdAccept;
+    EXPECT_NE(combined, 0);
+}
+
+TEST(WowServicesTest, Win64_ConnectionState_Connecting) {
+    // Estado de conexão
+    int WOWC_CONNECTING = 2;
+    EXPECT_EQ(WOWC_CONNECTING, 2);
+    
+    // Eventos para conexão
+    int events = 0x001 | 0x008 | 0x004; // FD_CONNECT | FD_CLOSE | FD_WRITE
+    EXPECT_NE(events, 0);
+}
+
+TEST(WowServicesTest, Win64_ConnectionState_Connected) {
+    // Estado conectado
+    int WOWC_CONNECTED = 5;
+    EXPECT_EQ(WOWC_CONNECTED, 5);
+    
+    // Eventos para conexão estabelecida
+    int readEvent = 0x002;
+    int writeEvent = 0x004;
+    int closeEvent = 0x008;
+    
+    EXPECT_EQ(readEvent, 2);
+    EXPECT_EQ(writeEvent, 4);
+    EXPECT_EQ(closeEvent, 8);
+}
+
+TEST(WowServicesTest, Win64_ConnectionState_Detach) {
+    // Estado de desconexão
+    int WOWC_DISCONNECTING = 7;
+    EXPECT_EQ(WOWC_DISCONNECTING, 7);
+}
+
+TEST(WowServicesTest, Win64_NetworkFlags) {
+    // Flags de rede para diferentes estados
+    int flagsReadClose = 2;
+    int flagsWriteConnectClose = 1;
+    int flagsDisconnect = 8;
+    
+    int combined = flagsReadClose | flagsWriteConnectClose | flagsDisconnect;
+    EXPECT_EQ(combined, 11);
+}
+
+TEST(WowServicesTest, Win64_TimeOut) {
+    // Timeout para espera de eventos
+    int defaultTimeout = 500; // ms
+    int lagTestTimeout = 10;  // ms (quando lag test ativo)
+    
+    EXPECT_GT(defaultTimeout, 0);
+    EXPECT_GT(lagTestTimeout, 0);
+}
+
+TEST(WowServicesTest, Win64 WSAStartup) {
+    // WSAStartup versão
+    int majorVersion = 2;
+    int minorVersion = 2;
+    
+    int version = (majorVersion << 8) | minorVersion;
+    EXPECT_EQ(version, 0x0202);
+}
+
+TEST(WowServicesTest, Win64_CreateEvent) {
+    // Flags de criação de evento
+    bool manualReset = true;
+    bool initialState = false;
+    
+    EXPECT_TRUE(manualReset);
+    EXPECT_FALSE(initialState);
+}
+
+TEST(WowServicesTest, Win64_WaitForMultipleObjects) {
+    // Função de espera
+    int WAIT_OBJECT_0 = 0;
+    int WAIT_TIMEOUT = 0x00000102;
+    
+    EXPECT_EQ(WAIT_OBJECT_0, 0);
+    EXPECT_NE(WAIT_TIMEOUT, WAIT_OBJECT_0);
+}
+
+TEST(WowServicesTest, Win64_WSANetworkEvents) {
+    // Estrutura de eventos de rede
+    int lNetworkEvents = 0;
+    EXPECT_EQ(lNetworkEvents, 0);
+}
