@@ -1,3 +1,8 @@
+<!-- Para o Logo Horizontal no topo do README -->
+<p align="center">
+  <img src="./assets/88520e-6-ready_to_use.png" alt="WOW CLIENT Logo" width="550">
+</p>
+
 # wow-client
 
 Reconstrução do cliente **World of Warcraft 3.3.5a (build 12340)** em C++, para uso em servidor privado.
