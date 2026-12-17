@@ -32,15 +32,23 @@ Reconstrução do cliente **World of Warcraft 3.3.5a (build 12340)** em C++, par
 
 [![SonarQube](https://sonarqube.us/api/badges/global_report?projectKey=wow-client_wow-3.3.5a-client)](https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client)
 
-O projeto é analisado automaticamente via GitHub Actions. 
+O projeto é analisado automaticamente via GitHub Actions com foco em **TOLERÂNCIA ZERO**.
 
-**Importante:** O código é uma decompilação do binário original `Wow.exe 3.3.5a`. Muitos "bugs" e "code smells" são herança do processo de decompilação e não refletem má qualidade de design.
+**Objetivos de qualidade:**
+- Bugs críticos: **ZERO**
+- Vulnerabilidades: **ZERO**
+- Code smells: mínimos em código legado
+- Cobertura: **98%+** 
 
-- Bugs críticos: Analisar e priorizar os que afetam funcionalidade
-- Vulnerabilidades: Foco em segurança do servidor
-- Cobertura: 0% - código legado sem testes (decompilação não permite testes unitários)
+O código é uma decompilação do binário original `Wow.exe 3.3.5a`. Testes de unidade
+foram adicionados para garantir a qualidade da refatoração e melhoria contínua.
+
+- Testes automatizados: `client/Tests/` - GoogleTest com cobertura
+- CI/CD: build + testes + SonarQube + cobertura automática
 
 Ver `docs/06-sonar-improvement.md` para o plano de melhoria.
+
+Ver `docs/07-testing-strategy.md` para estratégia de testes 98%+.
 
 Ver `docs/sonar-critical-files.md` para entender quais arquivos são críticos.
 
@@ -58,6 +66,11 @@ cmake --build build/x64 --config Release --target WowClient --parallel
 # Win32 (conferência de layouts)
 cmake -S client -B build/win32 -G "Visual Studio 17 2022" -A Win32 -DNASM_EXECUTABLE=<nasm.exe>
 cmake --build build/win32 --config Release --target WowClient --parallel
+
+# Testes de unidade (Debug, cobertura 98%+)
+cmake -S client -B build/tests -G "Visual Studio 17 2022" -A x64 -DENABLE_TESTS=ON
+cmake --build build/tests --config Debug --target wow_tests --parallel
+.\build\tests\Debug\wow_tests.exe
 ```
 
 Saída em `client/bin/Win/`. Para rodar, copie a pasta `Data` de um cliente
@@ -77,6 +90,7 @@ versionado - ver `.gitignore`.
 - `docs/04-roadmap-melhorias.md` - roadmap de melhorias (planejado)
 - `docs/05-ci.md` - configuração da esteira de CI/CD
 - `docs/06-sonar-improvement.md` - plano de melhoria de qualidade do código
+- `docs/07-testing-strategy.md` - estratégia de testes 98%+
 - `docs/sonar-critical-files.md` - análise de arquivos críticos
 - `docs/sonarqube-guide.md` - guia de uso do SonarQube
 
