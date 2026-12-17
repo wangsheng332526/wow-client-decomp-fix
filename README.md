@@ -1,6 +1,6 @@
 <!-- Para o Logo Horizontal no topo do README -->
 <p align="center">
-  <img src="./assets/88520e-6-ready_to_use.png" alt="WOW CLIENT Logo" width="550">
+  <img src="logo.webp" alt="WOW CLIENT Logo" width="550">
 </p>
 
 # wow-client
