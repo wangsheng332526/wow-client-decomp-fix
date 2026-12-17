@@ -32,6 +32,11 @@ Cache/
 DivxDecoder.dll
 msvcr80.dll
 
+# Segredos locais
+.env
+.env.*
+!.env.example
+
 # Evidências brutas geradas por IA / rascunhos
 decomp/
 docs/_rea/
