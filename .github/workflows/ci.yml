@@ -57,14 +57,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Configure (Tests)
-        run: cmake -S client -B build/tests -G "Visual Studio 17 2022" -A x64 -DENABLE_TESTS=ON
+        run: cmake -S client -B build/tests -G "Ninja" -DCMAKE_BUILD_TYPE=Debug -DENABLE_TESTS=ON
 
       - name: Build Tests
-        run: cmake --build build/tests --config Debug --target wow_tests --parallel
+        run: cmake --build build/tests --target wow_tests --parallel
 
       - name: Run Tests
         run: |
-          cd build/tests/Debug
+          cd build/tests
           .\wow_tests.exe --gtest_output=xml:test-results.xml
 
       - name: Upload Test Results
@@ -72,7 +72,7 @@ jobs:
         if: always()
         with:
           name: test-results
-          path: build/tests/Debug/test-results.xml
+          path: build/tests/test-results.xml
           if-no-files-found: warn
 
   sonar:
