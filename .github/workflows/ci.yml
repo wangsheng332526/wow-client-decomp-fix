@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-x64:
-    name: Build x64 (Release)
+    name: Build x64 (Release) - Tolerância Zero
     runs-on: windows-2022
     steps:
       - name: Checkout
@@ -48,6 +48,33 @@ jobs:
           path: client/bin/Win/WowClient64.exe
           if-no-files-found: error
 
+  test-x64:
+    name: Test x64 (Tolerância Zero)
+    runs-on: windows-2022
+    needs: build-x64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure (Tests)
+        run: cmake -S client -B build/tests -G "Visual Studio 17 2022" -A x64 -DENABLE_TESTS=ON
+
+      - name: Build Tests
+        run: cmake --build build/tests --config Debug --target wow_tests --parallel
+
+      - name: Run Tests
+        run: |
+          cd build/tests/Debug
+          .\wow_tests.exe --gtest_output=xml:test-results.xml
+
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: build/tests/Debug/test-results.xml
+          if-no-files-found: warn
+
   sonar:
     name: SonarCloud (opcional)
     if: ${{ github.event_name != 'pull_request' }}
@@ -70,6 +97,17 @@ jobs:
 
       - name: Build (Ninja)
         run: cmake --build build/sonar --target WowClient --parallel
+
+      - name: Configure tests for coverage
+        run: cmake -S client -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Build tests
+        run: cmake --build build/tests --target wow_tests --parallel
+
+      - name: Run tests
+        run: |
+          cd build/tests
+          .\wow_tests.exe --gtest_output=xml:test-results.xml
 
       - name: Set up Java 17
         if: env.SONAR_TOKEN != ''
@@ -101,4 +139,5 @@ jobs:
           & $scanner.FullName `
             "-Dsonar.host.url=https://sonarqube.us" `
             "-Dsonar.token=$env:SONAR_TOKEN" `
-            "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}"
+            "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}" `
+            "-Dsonar.coverageReportPaths=build/tests/test-results.xml"

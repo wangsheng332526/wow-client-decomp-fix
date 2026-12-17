@@ -6,16 +6,19 @@ if (${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
         Please make a new directory (called a build directory) and run CMake from there.
         You may need to remove CMakeCache.txt."
     )
-endif ()
+endif()
 
 project(wowdecomp CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Opcão para habilitar testes
+option(ENABLE_TESTS "Build unit tests" OFF)
+
 if (NOT CMAKE_SYSTEM_NAME MATCHES "Windows")
     message(FATAL_ERROR "wowdecomp targets Windows only.")
-endif ()
+endif()
 
 # x64 is the target. Win32 stays buildable: it is the configuration whose struct layouts can be
 # checked against Wow.exe 3.3.5a (12340).
@@ -130,3 +133,8 @@ foreach (target Wow WowClient MapViewer M2Viewer GxTest MpqTest BlpTest DbcTest 
         target_sources(${target} PRIVATE ${CMAKE_SOURCE_DIR}/waystone.rc)
     endif ()
 endforeach ()
+
+# Testes de unidade (opcional)
+if (ENABLE_TESTS)
+    add_subdirectory(Tests)
+endif ()
