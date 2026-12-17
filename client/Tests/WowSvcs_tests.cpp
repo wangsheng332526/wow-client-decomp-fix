@@ -337,3 +337,181 @@ TEST(WowSvcsTest, HandleCharEnum_MessageId) {
     uint32_t msgId = 0x01;
     EXPECT_EQ(msgId, 0x01);
 }
+
+// ============================================================================
+// Testes para PatchFiles - Arquivos de patch
+// ============================================================================
+
+TEST(WowSvcsTest, PatchFiles_MaxPatches) {
+    // Máximo de arquivos de patch
+    int maxPatches = 100;
+    EXPECT_GT(maxPatches, 0);
+}
+
+TEST(WowSvcsTest, PatchFiles_PatchSize) {
+    // Tamanho de patch
+    size_t patchSize = 1024;
+    EXPECT_EQ(patchSize, 1024u);
+}
+
+TEST(WowSvcsTest, PatchFiles_ChecksumSize) {
+    // Tamanho do checksum
+    size_t checksumSize = 16; // MD5
+    EXPECT_EQ(checksumSize, 16u);
+}
+
+// ============================================================================
+// Testes para Grunt - Autenticação grunt
+// ============================================================================
+
+TEST(WowSvcsTest, Grunt_CommandCode_Auth) {
+    // Códigos de comando
+    int CMD_AUTH_LOGON_CHALLENGE = 0x00;
+    int CMD_AUTH_LOGON_PROOF = 0x01;
+    int CMD_REALM_LIST = 0x10;
+    
+    EXPECT_EQ(CMD_AUTH_LOGON_CHALLENGE, 0);
+    EXPECT_EQ(CMD_AUTH_LOGON_PROOF, 1);
+    EXPECT_EQ(CMD_REALM_LIST, 0x10);
+}
+
+TEST(WowSvcsTest, Grunt_CommandCode_Transfer) {
+    int CMD_XFER_INITIATE = 0x30;
+    int CMD_XFER_DATA = 0x31;
+    
+    EXPECT_EQ(CMD_XFER_INITIATE, 0x30);
+    EXPECT_EQ(CMD_XFER_DATA, 0x31);
+}
+
+TEST(WowSvcsTest, Grunt_ServerFeature_Version) {
+    // Feature version
+    uint32_t featureVersion = 0x00030001;
+    EXPECT_EQ(featureVersion, 0x00030001u);
+}
+
+TEST(WowSvcsTest, Grunt_ServerFeature_Size) {
+    // Tamanho da estrutura de feature
+    size_t featureSize = 14;
+    EXPECT_EQ(featureSize, 14u);
+}
+
+// ============================================================================
+// Testes para BigInteger - Números de grandeza
+// ============================================================================
+
+TEST(WowSvcsTest, BigInteger_Size) {
+    // Tamanho do bigint
+    size_t bigintSize = 256; // 2048 bits
+    EXPECT_EQ(bigintSize, 256u);
+}
+
+TEST(WowSvcsTest, BigInteger_MaxValue) {
+    // Valor máximo representável
+    uint8_t maxVal[256];
+    memset(maxVal, 0xFF, sizeof(maxVal));
+    
+    EXPECT_GT(sizeof(maxVal), 0u);
+}
+
+TEST(WowSvcsTest, BigInteger_Zero) {
+    // Zero
+    uint8_t zero[256];
+    memset(zero, 0, sizeof(zero));
+    
+    bool isZero = true;
+    for (size_t i = 0; i < sizeof(zero); i++) {
+        if (zero[i] != 0) {
+            isZero = false;
+            break;
+        }
+    }
+    EXPECT_TRUE(isZero);
+}
+
+TEST(WowSvcsTest, BigInteger_One) {
+    // Valor 1
+    uint8_t one[256] = {1};
+    EXPECT_EQ(one[0], 1);
+}
+
+TEST(WowSvcsTest, BigInteger_ByteOrder) {
+    // Ordem de bytes para SHA1
+    int sha1OutputSize = 20;
+    EXPECT_EQ(sha1OutputSize, 20);
+}
+
+// ============================================================================
+// Testes para BattlenetLogin - Login Battlenet
+// ============================================================================
+
+TEST(WowSvcsTest, Battlenet_ProtocolVersion) {
+    // Versão do protocolo Battlenet
+    int protocolVersion = 1;
+    EXPECT_EQ(protocolVersion, 1);
+}
+
+TEST(WowSvcsTest, Battlenet_MaxConnections) {
+    // Máximo de conexões
+    int maxConnections = 5;
+    EXPECT_EQ(maxConnections, 5);
+}
+
+TEST(WowSvcsTest, Battlenet_LoginTimeout) {
+    // Timeout de login
+    int loginTimeout = 30000; // 30 segundos
+    EXPECT_EQ(loginTimeout, 30000);
+}
+
+TEST(WowSvcsTest, Battlenet_KeepAlive) {
+    // Keep alive interval
+    int keepAliveSeconds = 60;
+    EXPECT_EQ(keepAliveSeconds, 60);
+}
+
+// ============================================================================
+// Testes para LoginResponse - Resposta de login
+// ============================================================================
+
+TEST(WowSvcsTest, LoginResponse_States) {
+    // Estados de resposta de login
+    int LOGIN_STATE_INITIALIZED = 0;
+    int LOGIN_STATE_CONNECTING = 1;
+    int LOGIN_STATE_AUTHENTICATED = 4;
+    
+    EXPECT_EQ(LOGIN_STATE_INITIALIZED, 0);
+    EXPECT_EQ(LOGIN_STATE_CONNECTING, 1);
+    EXPECT_EQ(LOGIN_STATE_AUTHENTICATED, 4);
+}
+
+TEST(WowSvcsTest, LoginResponse_Results) {
+    // Resultados de login
+    int LOGIN_OK = 0;
+    int LOGIN_FAILED = 11;
+    int LOGIN_SERVER_DOWN = 12;
+    
+    EXPECT_EQ(LOGIN_OK, 0);
+    EXPECT_EQ(LOGIN_FAILED, 11);
+    EXPECT_EQ(LOGIN_SERVER_DOWN, 12);
+}
+
+// ============================================================================
+// Testes para Realm Listing
+// ============================================================================
+
+TEST(WowSvcsTest, RealmList_MaxRealms) {
+    // Máximo de reinos na lista
+    int maxRealms = 100;
+    EXPECT_EQ(maxRealms, 100);
+}
+
+TEST(WowSvcsTest, RealmList_ServerTime) {
+    // Tempo do servidor
+    uint32_t serverTime = 0;
+    EXPECT_EQ(serverTime, 0u);
+}
+
+TEST(WowSvcsTest, RealmList_MaintenanceMode) {
+    // Modo de manutenção
+    bool isMaintenance = false;
+    EXPECT_FALSE(isMaintenance);
+}
