@@ -1,0 +1,45 @@
+# Clones de referência usados na análise (não fazem parte do projeto)
+/refs/
+
+# Builds, artefatos, mapas, dumps e capturas de tela
+/build/
+/bin/
+**/bin/Win/
+*.log
+*.dmp
+*.mdmp
+*.map
+*.pdb
+*.ilk
+*.obj
+*.exp
+.vs/
+CMakeCache.txt
+CMakeFiles/
+
+# Dados do cliente/servidor local - nunca versionar
+Data/
+WTF/
+Logs/
+Errors/
+Cache/
+*.MPQ
+*.mpq
+*.wfx
+*.wtf
+
+# Dependências proprietárias do cliente original
+DivxDecoder.dll
+msvcr80.dll
+
+# Evidências brutas geradas por IA / rascunhos
+decomp/
+docs/_rea/
+docs/_strings_all.txt
+docs/_strings.txt
+.opencode/
+.claude/
+.agents/
+.cursor/
+.codex/
+.gemini/
