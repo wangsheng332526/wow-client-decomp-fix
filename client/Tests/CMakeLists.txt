@@ -24,6 +24,7 @@ add_executable(wow_tests
     Object_tests.cpp
     WowSvcs_tests.cpp
     Base_tests.cpp
+    Movement_tests.cpp
 )
 
 target_include_directories(wow_tests PRIVATE
@@ -41,6 +42,7 @@ target_link_libraries(wow_tests PRIVATE
     Object
     WowSvcs
     ObjectAlloc
+    Services
 )
 
 # Habilitar cobertura para SonarQube (MSVC)
