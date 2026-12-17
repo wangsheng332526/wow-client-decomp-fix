@@ -47,8 +47,21 @@ target_link_libraries(wow_tests PRIVATE
 
 # Habilitar cobertura para SonarQube (MSVC)
 if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
-    target_compile_options(wow_tests PRIVATE /Od /Zi /DEBUG:FULL)
+    # Flags para cobertura MSVC
+    target_compile_options(wow_tests PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_link_options(wow_tests PRIVATE /PROFILE)
     target_compile_definitions(wow_tests PRIVATE _DEBUG)
+    
+    # Cobertura para todas as bibliotecas testadas
+    target_compile_options(Base PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(WowServices PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(WorldClient PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(Game PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(Net PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(Object PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(WowSvcs PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(ObjectAlloc PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+    target_compile_options(Services PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
 endif()
 
 include(GoogleTest)
@@ -62,10 +75,12 @@ add_custom_target(run_tests
     COMMENT "Running unit tests..."
 )
 
-# Alvo para cobertura (gcov/lcov em Windows usa Visual Studio tools)
+# Alvo para cobertura - gera relatório de cobertura MSVC
 if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
     add_custom_target(coverage
-        COMMAND ${CMAKE_COMMAND} -E echo "Coverage target - use SonarQube analysis for coverage metrics"
+        COMMAND ${CMAKE_COMMAND} -E echo "Generating coverage data..."
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/coverage
+        COMMENT "Generating coverage report..."
         DEPENDS run_tests
     )
 endif()

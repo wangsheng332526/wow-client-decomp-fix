@@ -80,6 +80,43 @@ jobs:
           ctest -C Coverage --output-on-failure --verbose
         continue-on-error: false
 
+      - name: Generate Coverage Report (MSVC)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cd build/sonar
+          # Generate coverage data using VS tools
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsInstall = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $vsinstr = Join-Path $vsInstall "VC\Tools\MSVC\*" "bin\Hostx64\x64\vsinstr.exe"
+          $vsinstr = Resolve-Path $vsinstr
+          $vsperfcmd = Join-Path $vsInstall "Team Tools\Performance Tools\vsperfcmd.exe"
+          $vsperfcmd = Resolve-Path $vsperfcmd
+          
+          # Find test executable
+          $testExe = Get-ChildItem -Recurse -Filter "wow_tests.exe" | Select-Object -First 1
+          if ($testExe) {
+            Write-Host "Found test executable: $($testExe.FullName)"
+            
+            # Instrument the executable
+            & $vsinstr /COVERAGE $testExe.FullName
+            
+            # Run with coverage
+            & $vsperfcmd /start:coverage /output:coverage.coverage
+            & $testExe.FullName
+            & $vsperfcmd /shutdown
+            
+            # Convert to XML for SonarQube
+            $vsperfreport = Join-Path $vsInstall "Team Tools\Performance Tools\vsperfreport.exe"
+            $vsperfreport = Resolve-Path $vsperfreport
+            & $vsperfreport /coverage /xml:coverage.xml coverage.coverage
+            
+            Write-Host "Coverage report generated: coverage.xml"
+            Copy-Item coverage.xml ../../coverage.xml -Force
+          } else {
+            Write-Warning "Test executable not found"
+          }
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -105,6 +142,12 @@ jobs:
           name: test-results
           path: build/sonar/Testing/Temporary/LastTest.log
 
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+
       - name: Sonar scan
         shell: pwsh
         run: |
@@ -114,4 +157,6 @@ jobs:
             "-Dsonar.token=$env:SONAR_TOKEN" `
             "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}" `
             "-Dsonar.cfamily.build-swrap.outputs=false" `
-            "-Dsonar.cfamily.cache.enabled=false"
+            "-Dsonar.cfamily.cache.enabled=false" `
+            "-Dsonar.coverageReportPaths=coverage.xml" `
+            "-Dsonar.cfamily.vscoveragexml.reportsPaths=coverage.xml"

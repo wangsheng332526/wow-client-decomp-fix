@@ -134,6 +134,18 @@ foreach (target Wow WowClient MapViewer M2Viewer GxTest MpqTest BlpTest DbcTest 
     endif ()
 endforeach ()
 
+# Cobertura de código para todas as bibliotecas (MSVC)
+if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
+    # Aplica flags de cobertura a todos os targets
+    get_cmake_property(all_targets TARGETS)
+    foreach(target ${all_targets})
+        if (NOT TARGET ${target} STREQUAL "googletest" AND NOT TARGET ${target} STREQUAL "gtest" AND NOT TARGET ${target} STREQUAL "gtest_main")
+            target_compile_options(${target} PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
+            target_link_options(${target} PRIVATE /PROFILE)
+        endif()
+    endforeach()
+endif()
+
 # Testes de unidade (obrigatórios para coverage de 98%+)
 if (ENABLE_TESTS)
     add_subdirectory(Tests)
