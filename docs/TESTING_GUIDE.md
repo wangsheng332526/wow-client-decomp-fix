@@ -12,16 +12,17 @@ Este documento descreve a configuração atual do pipeline CI/CD com foco em:
 
 | File | Purpose | Lines |
 |------|---------|-------|
-| `client/Tests/WowServices_tests.cpp` | Authentication, connections, HMAC, SRP6 | ~480 |
+| `client/Tests/WowServices_tests.cpp` | Authentication, connections, HMAC, SRP6, WDataStore, IDBITS | ~500 |
 | `client/Tests/WorldClient_tests.cpp` | World client state, realm info, character creation | ~200 |
 | `client/Tests/Game_tests.cpp` | Game mechanics, positioning, spells, items | ~200 |
 | `client/Tests/Game_time_tests.cpp` | GameTime, ClientGameTime, ValidateName | ~180 |
 | `client/Tests/Net_tests.cpp` | Networking, packets, sockets | ~180 |
 | `client/Tests/Object_tests.cpp` | WGUID, Object, Player, Item classes | ~250 |
-| `client/Tests/WowSvcs_tests.cpp` | ClientServices, FriendList, AccountData | ~340 |
-| `client/Tests/Base_tests.cpp` | CDataStore, ObjectAlloc, Types, Handle | ~220 |
+| `client/Tests/WowSvcs_tests.cpp` | ClientServices, FriendList, AccountData, Grunt, BigInteger | ~520 |
+| `client/Tests/Base_tests.cpp` | CDataStore, ObjectAlloc, Types, Handle, Status | ~220 |
+| `client/Tests/Movement_tests.cpp` | CMoveSpline, ClientMoveUpdate, movement flags | ~160 |
 
-**Total: ~87 files of test code**
+**Total: ~9 files, ~2,289 lines of test code**
 
 ## Test Coverage Areas
 
@@ -133,11 +134,12 @@ When adding new functionality:
 | Net | Tests: Comprehensive |
 | Object | Tests: Comprehensive |
 | Base | Tests: Comprehensive |
+| Movement | Tests: Comprehensive |
 
 ## Next Steps
 
-1. Wait for CI run to complete
-2. Review SonarQube quality gate
-3. Add more specific tests if coverage < 98%
-4. Fix any reported issues
-5. Create version tag (v0.02.02 or higher)
+1. **CI trigger**: Push to `main` branch triggers CI workflow
+2. **SonarQube analysis**: Quality gate evaluates coverage and issues
+3. **Automatic tagging**: If CI passes and >= 98% coverage, version.yml creates tag
+4. **Release**: Release workflow packages and publishes
+5. **Monitor**: Check SonarQube dashboard at `https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client`
