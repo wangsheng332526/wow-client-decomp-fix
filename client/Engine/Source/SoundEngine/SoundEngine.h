@@ -294,6 +294,7 @@ class SE2 {
     static void CreateChatSound(FMOD::System* system, SEStreamCallbacks* callbacks, FMOD_MODE mode, SESound* sound);
     static FMOD_RESULT ReleaseSoundGroup(FMOD::SoundGroup* soundGroup);
     static void SetAlternateCaptureCallback(SECaptureCallbacks* callbacks);
+    static FMOD::System* GetSystem();
     static void SetChannelGroupVolume(const char* name, float volume);
     static FMOD_RESULT SetDeviceChangeCallback(void (*callback)());
     static FMOD_RESULT SetDspParam(FMOD::DSP* dsp, int32_t index, float value);

@@ -3949,3 +3949,9 @@ void SESoundUserData::Release() {
 // INLINED
 SECaptureCallbacks::~SECaptureCallbacks() {
 }
+
+// Acesso ao sistema FMOD (para AudioBackendFmod)
+// VERIFY: 00000000 manual
+FMOD::System* SE2::GetSystem() {
+    return s_system;
+}

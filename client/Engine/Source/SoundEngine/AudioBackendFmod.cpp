@@ -13,10 +13,10 @@
 class AudioSoundFmod : public AudioSound {
     public:
         FMOD::Sound* m_fmodSound;
-        FMOD_CHANNELGROUP* m_channelGroup;
+        FMOD_MODE m_mode;
         bool m_is3d;
 
-        AudioSoundFmod() : m_fmodSound(nullptr), m_channelGroup(nullptr), m_is3d(false) {}
+        AudioSoundFmod() : m_fmodSound(nullptr), m_is3d(false) {}
         ~AudioSoundFmod() {
             if (m_fmodSound) {
                 m_fmodSound->release();
@@ -43,7 +43,6 @@ class AudioBackendFmod : public AudioBackend {
         bool m_initialized;
         uint32_t m_maxChannels;
 
-        // Cache do sistema FMOD - obtemos via SE2::Init
         FMOD::System* m_system;
 
     public:
@@ -68,7 +67,7 @@ class AudioBackendFmod : public AudioBackend {
             );
 
             m_initialized = (result != 0);
-            // O SE2::Init cria e inicializa s_system internamente
+            m_system = SE2::GetSystem();
             return m_initialized;
         }
 
@@ -94,45 +93,43 @@ class AudioBackendFmod : public AudioBackend {
         }
 
         AudioSound* CreateSound(const void* data, uint32_t size, bool is3d, bool stream) override {
-            if (!SE2::IsInitialized()) {
+            if (!m_system || !m_initialized) {
                 return nullptr;
             }
 
             AudioSoundFmod* sound = new AudioSoundFmod();
             sound->m_is3d = is3d;
 
-            // Para sons 2D/3D, criamos via SE2::CreateSoundFromMemory
-            // Precisamos de uma funcao temporaria para isso
-            
-            // Como não temos acesso direto a s_system aqui, criamos um SESound vazio
-            // e chamamos os metodos associados
-            
-            SESound seSound;
-            seSound.Stop(1, -1.0f);  // Garantir que esteja parado
-            
             FMOD_MODE mode = FMOD_2D | FMOD_SOFTWARE;
             if (is3d) {
                 mode = FMOD_3D | FMOD_SOFTWARE;
             }
-            
-            // Para sons em memoria, usamos o caminho direto do FMOD
-            // Precisamos incluir fmod.hpp para acessar a API
-            
-            // Criar som com dados em memoria
+
+            // Para streaming, adicionamos FMOD_CREATESTREAM
+            if (stream) {
+                mode |= FMOD_CREATESTREAM;
+            }
+
             FMOD_CREATESOUNDEXINFO exinfo;
             memset(&exinfo, 0, sizeof(exinfo));
             exinfo.cbsize = sizeof(exinfo);
             exinfo.length = size;
-            exinfo.userdata = nullptr;
             exinfo.suggestedsoundtype = FMOD_SOUND_TYPE_UNKNOWN;
 
-            // Nota: Esta e uma implementacao parcial - a API completa requer
-            // acesso ao FMOD::System criado em SE2::Init
-            // Para a migracao completa, sera necessario exportar s_system ou
-            // criar uma funcao de acesso em SoundEngine.cpp
-            
-            delete sound;
-            return nullptr;
+            FMOD_RESULT result = m_system->createSound(
+                static_cast<const char*>(data),
+                mode,
+                &exinfo,
+                &sound->m_fmodSound
+            );
+
+            if (result != FMOD_OK) {
+                SE2::Log_Write(__LINE__, __FILE__, result, "CreateSound failed");
+                delete sound;
+                return nullptr;
+            }
+
+            return sound;
         }
 
         void DestroySound(AudioSound* sound) override {
@@ -140,8 +137,29 @@ class AudioBackendFmod : public AudioBackend {
         }
 
         AudioChannel* PlaySound(AudioSound* sound, bool paused) override {
+            if (!m_system || !m_initialized) {
+                return nullptr;
+            }
+
+            AudioSoundFmod* fmodSound = static_cast<AudioSoundFmod*>(sound);
             AudioChannelFmod* channel = new AudioChannelFmod();
-            // Stub - implementacao completa requer acesso ao sistema FMOD
+
+            FMOD_RESULT result = m_system->playSound(
+                FMOD_CHANNEL_FREE,
+                fmodSound->m_fmodSound,
+                paused,
+                &channel->m_fmodChannel
+            );
+
+            if (result != FMOD_OK) {
+                SE2::Log_Write(__LINE__, __FILE__, result, "PlaySound failed");
+                delete channel;
+                return nullptr;
+            }
+
+            // Aplicar volume padrao
+            channel->m_fmodChannel->setVolume(1.0f);
+
             return channel;
         }
 
@@ -204,23 +222,50 @@ class AudioBackendFmod : public AudioBackend {
         void SetListener(const AudioVector3& position,
                          const AudioVector3& forward,
                          const AudioVector3& up) override {
-            if (!SE2::IsInitialized()) {
+            if (!m_system || !m_initialized) {
                 return;
             }
 
-            C3Vector pos(position.x, position.y, position.z);
-            C3Vector fwd(forward.x, forward.y, forward.z);
-            C3Vector upVec(up.x, up.y, up.z);
-            SE2::SetListenerAttributes(&pos, &fwd, &upVec, nullptr);
+            FMOD_VECTOR listenerPos = { position.x, position.y, position.z };
+            FMOD_VECTOR listenerVel = { 0.0f, 0.0f, 0.0f };
+
+            // FMOD usa 2 vetores separados para forward e up
+            FMOD_VECTOR orientation[2] = {
+                { forward.x, forward.y, forward.z },
+                { up.x, up.y, up.z }
+            };
+
+            m_system->set3DListenerAttributes(0, &listenerPos, &listenerVel,
+                                               reinterpret_cast<const FMOD_VECTOR*>(&orientation[0]),
+                                               reinterpret_cast<const FMOD_VECTOR*>(&orientation[1]));
         }
 
         bool AddDsp(AudioChannel* channel, int32_t dspType) override {
-            (void)channel;
-            (void)dspType;
-            return false;
+            AudioChannelFmod* fmodChannel = static_cast<AudioChannelFmod*>(channel);
+            if (!fmodChannel->m_fmodChannel || !m_system) {
+                return false;
+            }
+
+            FMOD_DSP_TYPE type = static_cast<FMOD_DSP_TYPE>(dspType);
+            FMOD::DSP* dsp = nullptr;
+
+            FMOD_RESULT result = m_system->createDSPByType(type, &dsp);
+            if (result != FMOD_OK) {
+                return false;
+            }
+
+            result = fmodChannel->m_fmodChannel->addDSP(dsp);
+            if (result != FMOD_OK) {
+                dsp->release();
+                return false;
+            }
+
+            dsp->release();  // FMOD mantem referencia interna
+            return true;
         }
 
         bool SetReverb(AudioChannel* channel, const AudioReverbProperties& properties) override {
+            // O reverb no FMOD e manejado pelo SE2::SetReverb
             (void)channel;
             (void)properties;
             return false;
