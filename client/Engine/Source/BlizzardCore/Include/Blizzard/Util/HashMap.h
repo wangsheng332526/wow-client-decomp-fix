@@ -31,7 +31,8 @@ class HashMap {
 }
 }
 
-// INLINED
+// VERIFY: 030dc242 manual
+// OFFSET: 0x00433B50
 template <class K, class V>
 Blizzard::Util::HashMap<K, V>::~HashMap() {
     for (uint32_t i = 0; i < this->m_capacity; i++) {
