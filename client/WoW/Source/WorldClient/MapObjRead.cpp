@@ -333,7 +333,8 @@ void CMapObjGroup::CreateOptionalDataPointers(SIffChunk* dataChunk) {
         this->m_liquidTiles.y = header[3];
         this->m_liquidCorner = *reinterpret_cast<C3Vector*>(&header[4]);
 
-        uint16_t materialId = *reinterpret_cast<uint16_t*>(&header[7]);
+        uint16_t materialId;
+        memcpy(&materialId, &header[7], sizeof(materialId));
         uint8_t* data = reinterpret_cast<uint8_t*>(&header[7]) + 2;
         this->m_liquidVertexList = reinterpret_cast<SMOLiquidVert*>(data);
         data += 8 * this->m_liquidVerts.x * this->m_liquidVerts.y;
@@ -358,8 +359,8 @@ void CMapObjGroup::CreateOptionalDataPointers(SIffChunk* dataChunk) {
 
         if (CMap::s_enableTriangleStrips) {
             for (uint32_t i = 0; i < static_cast<uint32_t>(this->m_batchListCount); i++) {
-                this->m_batchList[i].m_indexStart = *reinterpret_cast<uint32_t*>(&this->m_stripBatches[8 * i]);
-                this->m_batchList[i].m_indexCount = *reinterpret_cast<uint16_t*>(&this->m_stripBatches[8 * i + 4]);
+                memcpy(&this->m_batchList[i].m_indexStart, &this->m_stripBatches[8 * i], sizeof(uint32_t));
+                memcpy(&this->m_batchList[i].m_indexCount, &this->m_stripBatches[8 * i + 4], sizeof(uint16_t));
             }
         }
     }
