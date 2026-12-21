@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.21)
 
 if (${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
     message(FATAL_ERROR
@@ -15,6 +15,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Opcão para habilitar testes
 option(ENABLE_TESTS "Build unit tests" OFF)
+
+# AddressSanitizer opcional (MSVC): detecta use-after-free, buffer overflow, etc.
+# Uso: cmake ... -DENABLE_ASAN=ON  (apenas x64, Debug/RelWithDebInfo)
+option(ENABLE_ASAN "Enable AddressSanitizer (MSVC x64)" OFF)
 
 if (NOT CMAKE_SYSTEM_NAME MATCHES "Windows")
     message(FATAL_ERROR "wowdecomp targets Windows only.")
@@ -80,6 +84,17 @@ endif ()
 if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
     add_compile_options(/Od /Zi)
     add_link_options(/DEBUG:FULL /PROFILE)
+endif ()
+
+# AddressSanitizer opcional (código proprio). ThirdParty foi adicionado antes
+# desta diretiva, portanto nao herda o /fsanitize (libs antigas nao sao ASan-clean).
+if (MSVC AND ENABLE_ASAN)
+    if (NOT WOWDECOMP_ARCH_64)
+        message(FATAL_ERROR "ENABLE_ASAN requer build x64 (MSVC).")
+    endif ()
+    add_compile_options(/fsanitize=address)
+    add_link_options(/INFERASANLIBS)
+    add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
 endif ()
 
 add_subdirectory(Engine/Source/BLPFile)
