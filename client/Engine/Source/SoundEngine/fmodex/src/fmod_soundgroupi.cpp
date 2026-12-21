@@ -22,6 +22,8 @@ namespace FMOD
 	[SEE_ALSO]
 ]
 */
+// VERIFY: 4d917e06 manual
+// OFFSET: 0x008E4870
 FMOD_RESULT SoundGroupI::validate(SoundGroup *soundgroup, SoundGroupI **soundgroupi)
 {
     FMOD::SoundGroupI *sg = (FMOD::SoundGroupI *)soundgroup;
