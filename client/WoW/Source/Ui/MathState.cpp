@@ -329,7 +329,7 @@ int32_t MathState::CompileSum(int32_t pos) {
 // VERIFY: fa170935 manual
 // OFFSET: 0x00577900
 void MathState::ExecuteFunction(uint32_t op, MathStack* stack) {
-    float args[3];
+    float args[3] = {}; // zera: switch le args ate o limite da tabela da funcao
 
     for (int32_t i = s_mathFunctions[op - MATHOP_ABS].m_argCount; i; stack->m_top++) {
         i--;

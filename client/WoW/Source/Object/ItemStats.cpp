@@ -53,7 +53,7 @@ void ItemStats_C::Unpack(CDataStore* msg) {
         msg->Get(this->m_flags[i]);
     }
 
-    msg->Get(reinterpret_cast<uint32_t&>(this->m_buyPrice));
+    msg->Get(this->m_buyPrice);
     msg->Get(this->m_sellPrice);
     msg->Get(this->m_inventoryType);
     msg->Get(this->m_allowableClass);
@@ -68,9 +68,9 @@ void ItemStats_C::Unpack(CDataStore* msg) {
     msg->Get(this->m_requiredReputationFaction);
     msg->Get(this->m_requiredReputationRank);
     msg->Get(this->m_maxCount);
-    msg->Get(reinterpret_cast<uint32_t&>(this->m_stackable));
+    msg->Get(this->m_stackable);
     msg->Get(this->m_containerSlots);
-    msg->Get(reinterpret_cast<uint32_t&>(this->m_statsCount));
+    msg->Get(this->m_statsCount);
 
     memset(this->m_statValue, 0, sizeof(this->m_statValue));
 
@@ -89,8 +89,8 @@ void ItemStats_C::Unpack(CDataStore* msg) {
     msg->Get(this->m_scalingStatValue);
 
     for (uint32_t i = 0; i < 2; i++) {
-        msg->Get(reinterpret_cast<uint32_t&>(this->m_damageMin[i]));
-        msg->Get(reinterpret_cast<uint32_t&>(this->m_damageMax[i]));
+        msg->Get(this->m_damageMin[i]);
+        msg->Get(this->m_damageMax[i]);
         msg->Get(this->m_damageType[i]);
     }
 
@@ -98,14 +98,14 @@ void ItemStats_C::Unpack(CDataStore* msg) {
         msg->Get(this->m_resistances[i]);
     }
 
-    msg->Get(reinterpret_cast<uint32_t&>(this->m_delay));
+    msg->Get(this->m_delay);
     msg->Get(this->m_ammoType);
-    msg->Get(reinterpret_cast<uint32_t&>(this->m_rangedModRange));
+    msg->Get(this->m_rangedModRange);
 
     for (uint32_t i = 0; i < 5; i++) {
         msg->Get(this->m_spellId[i]);
         msg->Get(this->m_spellTrigger[i]);
-        msg->Get(reinterpret_cast<uint32_t&>(this->m_spellCharges[i]));
+        msg->Get(this->m_spellCharges[i]);
         msg->Get(this->m_spellCooldown[i]);
         msg->Get(this->m_spellCategory[i]);
         msg->Get(this->m_spellCategoryCooldown[i]);
@@ -143,7 +143,7 @@ void ItemStats_C::Unpack(CDataStore* msg) {
     msg->Get(this->m_socketBonus);
     msg->Get(this->m_gemProperties);
     msg->Get(this->m_requiredDisenchantSkill);
-    msg->Get(reinterpret_cast<uint32_t&>(this->m_armorDamageModifier));
+    msg->Get(this->m_armorDamageModifier);
     msg->Get(this->m_duration);
     msg->Get(this->m_itemLimitCategory);
     msg->Get(this->m_holidayId);
@@ -199,8 +199,8 @@ void ItemStats_C::Pack(CDataStore* msg) {
     msg->Put(this->m_scalingStatValue);
 
     for (uint32_t i = 0; i < 2; i++) {
-        msg->Put(reinterpret_cast<uint32_t&>(this->m_damageMin[i]));
-        msg->Put(reinterpret_cast<uint32_t&>(this->m_damageMax[i]));
+        msg->Put(this->m_damageMin[i]);
+        msg->Put(this->m_damageMax[i]);
         msg->Put(this->m_damageType[i]);
     }
 
@@ -210,7 +210,7 @@ void ItemStats_C::Pack(CDataStore* msg) {
 
     msg->Put(static_cast<uint32_t>(this->m_delay));
     msg->Put(this->m_ammoType);
-    msg->Put(reinterpret_cast<uint32_t&>(this->m_rangedModRange));
+    msg->Put(this->m_rangedModRange);
 
     for (uint32_t i = 0; i < 5; i++) {
         msg->Put(this->m_spellId[i]);
@@ -248,7 +248,7 @@ void ItemStats_C::Pack(CDataStore* msg) {
     msg->Put(this->m_socketBonus);
     msg->Put(this->m_gemProperties);
     msg->Put(this->m_requiredDisenchantSkill);
-    msg->Put(reinterpret_cast<uint32_t&>(this->m_armorDamageModifier));
+    msg->Put(this->m_armorDamageModifier);
     msg->Put(this->m_duration);
     msg->Put(this->m_itemLimitCategory);
     msg->Put(this->m_holidayId);
