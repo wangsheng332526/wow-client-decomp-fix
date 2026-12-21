@@ -363,7 +363,7 @@ void Blizzard::Streaming::Transport::GetSplitFileURL(const std::string& url, int
         previous = chunkSize;
 
         char number[260];
-        sprintf(number, "%d", static_cast<int32_t>(chunk));
+        snprintf(number, sizeof(number), "%d", static_cast<int32_t>(chunk));
 
         std::string chunkUrl = url;
         chunkUrl.append(".", 1);

@@ -1748,7 +1748,7 @@ bool InitializeGlobal() {
 
     if (s_timeTestError != static_cast<uint32_t>(timingTestError->m_intValue)) {
         char buffer[16];
-        sprintf(buffer, "%d", s_timeTestError);
+        snprintf(buffer, sizeof(buffer), "%d", s_timeTestError);
         timingTestError->SetReadOnly(false);
         timingTestError->Set(buffer, true, false, false, true);
         timingTestError->Update();

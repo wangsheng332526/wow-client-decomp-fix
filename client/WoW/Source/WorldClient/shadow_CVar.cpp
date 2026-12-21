@@ -19,7 +19,7 @@ bool ShadowLODCallback(CVar* var, const char* oldValue, const char* value, void*
         ShadowSetLOD(lod);
 
         char buffer[256];
-        sprintf(buffer, "Shadow LOD set to %d", s_shadowLOD);
+        snprintf(buffer, sizeof(buffer), "Shadow LOD set to %d", s_shadowLOD);
         ConsoleWrite(buffer, DEFAULT_COLOR);
 
         return true;
