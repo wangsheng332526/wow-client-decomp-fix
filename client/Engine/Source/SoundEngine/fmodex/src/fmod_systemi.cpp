@@ -3361,6 +3361,12 @@ SystemI::SystemI()
 */
 // VERIFY: 8cf2ae70 auto
 // OFFSET: 0x008D9A30
+// VERIFY: cc951f31 manual
+// OFFSET: 0x008D2260
+SystemI::~SystemI()
+{
+}
+
 FMOD_RESULT SystemI::release()
 {
     FMOD_RESULT result;
