@@ -2,7 +2,7 @@
 # CTO/CEO - Configure branch protection for main branch
 
 param(
-    [string]$Repository = "wow-client/wow-3.3.5a-client",
+    [string]$Repository = "wow-client/wow-client-decomp",
     [string]$MainBranch = "main",
     [string]$Token = $env:GITHUB_TOKEN
 )

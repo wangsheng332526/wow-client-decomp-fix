@@ -18,7 +18,7 @@
 ### 🔧 Required Actions
 
 #### 1. Configure Branch Protection
-**URL:** https://github.com/wow-client/wow-3.3.5a-client/settings/branches
+**URL:** https://github.com/wow-client/wow-client-decomp/settings/branches
 
 **Settings Required:**
 - Branch name pattern: `main`
@@ -31,7 +31,7 @@
 - Require linear history: ✅ (recommended)
 
 #### 2. Review Pull Request
-**URL:** https://github.com/wow-client/wow-3.3.5a-client/pull/new/cto-team-management
+**URL:** https://github.com/wow-client/wow-client-decomp/pull/new/cto-team-management
 
 **Title:** feat: CI/CD pipeline with zero tolerance and 98%+ coverage
 

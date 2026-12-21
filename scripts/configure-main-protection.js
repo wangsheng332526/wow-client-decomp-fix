@@ -1,11 +1,11 @@
 /**
  * CTO/Tech Lead - Branch Protection Configuration Script
- * Configures main branch protection for wow-3.3.5a-client repository
+ * Configures main branch protection for wow-client-decomp repository
  */
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
 const REPO_OWNER = 'wow-client';
-const REPO_NAME = 'wow-3.3.5a-client';
+const REPO_NAME = 'wow-client-decomp';
 const MAIN_BRANCH = 'main';
 
 const branchProtectionConfig = {

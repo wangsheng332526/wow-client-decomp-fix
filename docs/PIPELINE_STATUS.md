@@ -23,7 +23,7 @@
 | `ci-cd-complete-automation` | PR criado |
 
 ### ✅ Pull Request
-**URL:** https://github.com/wow-client/wow-3.3.5a-client/pull/new/ci-cd-complete-automation
+**URL:** https://github.com/wow-client/wow-client-decomp/pull/new/ci-cd-complete-automation
 
 **Título:** `feat: CI/CD pipeline with zero tolerance and 98%+ coverage`
 
@@ -31,7 +31,7 @@
 
 ### API Endpoint
 ```
-PUT https://api.github.com/repos/wow-client/wow-3.3.5a-client/branches/main/protection
+PUT https://api.github.com/repos/wow-client/wow-client-decomp/branches/main/protection
 ```
 
 ### Configuração Requerida
@@ -65,7 +65,7 @@ PUT https://api.github.com/repos/wow-client/wow-3.3.5a-client/branches/main/prot
 
 ## 📋 Instruções para Configurar Branch Protection Manualmente
 
-1. Acesse: `https://github.com/wow-client/wow-3.3.5a-client/settings/branches`
+1. Acesse: `https://github.com/wow-client/wow-client-decomp/settings/branches`
 2. Em "Branch protection rules", clique em "Add rule"
 3. Configure:
    - **Branch name pattern**: `main`

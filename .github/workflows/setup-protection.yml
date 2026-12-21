@@ -35,7 +35,7 @@ jobs:
         run: |
           # Branch protection will be configured automatically by GitHub
           echo "Branch protection should be configured via GitHub UI:"
-          echo "https://github.com/wow-client/wow-3.3.5a-client/settings/branches"
+          echo "https://github.com/wow-client/wow-client-decomp/settings/branches"
           echo ""
           echo "Required settings:"
           echo "- Branch name pattern: main"
