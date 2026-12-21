@@ -5357,6 +5357,36 @@ static void Mul64(uint32_t a, uint32_t b, uint32_t* result) {
     }
 }
 
+// VERIFY: 972aada3 manual
+// OFFSET: 0x00990830
+uint32_t CMapBufferOwner::AllocZero(size_t size, void** out) {
+    uint32_t size32 = static_cast<uint32_t>(size);
+
+    if (static_cast<int32_t>(size32) < 1) {
+        *out = nullptr;
+        return 0;
+    }
+
+    void* data = this->m_alloc(this, size32);
+    *out = data;
+
+    if (!data) {
+        return 0x40;
+    }
+
+    memset(data, 0, size32);
+    return 0;
+}
+
+// VERIFY: a1af53fb manual
+// OFFSET: 0x00990880
+void CMapBufferOwner::Free(void** ptr) {
+    if (ptr && *ptr) {
+        this->m_free(this, *ptr);
+        *ptr = nullptr;
+    }
+}
+
 // VERIFY: 95d99b4e manual
 // OFFSET: 0x00990920
 void CMapBufferBlock::ResetState() {
@@ -5379,6 +5409,36 @@ void CMapBufferBlock::UpdatePointers() {
     if (this->m_initialized) {
         this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
     }
+}
+
+// VERIFY: 9ed2524d manual
+// OFFSET: 0x00990A90
+uint32_t CMapBufferBlock::AllocData() {
+    uint32_t size = this->m_count * 8;
+
+    if (static_cast<int32_t>(size) < 1) {
+        this->m_data4 = nullptr;
+    } else {
+        void* data = this->m_owner->m_alloc(this->m_owner, size);
+        this->m_data4 = data;
+
+        if (!data) {
+            return 0x40;
+        }
+
+        memset(data, 0, size);
+    }
+
+    this->m_initialized = 1;
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
+    }
+
+    return 0;
 }
 
 // VERIFY: 79196d56 manual

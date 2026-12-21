@@ -423,6 +423,9 @@ class CMapBufferOwner {
     /* 000C */ uint32_t m_unk0C[3];
     /* 0018 */ void (*m_callback)(CMapBufferOwner* owner);
     /* 001C */ CMapBufferOwner* m_unk1C;
+
+    uint32_t AllocZero(size_t size, void** out);
+    void Free(void** ptr);
 };
 
 class CMapBufferBlock {
@@ -459,6 +462,7 @@ class CMapBufferBlock {
     void Advance();
     void Reset();
     void Destroy();
+    uint32_t AllocData();
 };
 
 const LiquidTypeRec* GetLiquidTypeRecForArea(uint32_t areaId, uint16_t liquidType);
