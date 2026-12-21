@@ -5235,6 +5235,31 @@ WMOAreaTableRec* GetWMOAreaRec(int32_t wmoId, int32_t nameSet, int32_t groupId) 
     return static_cast<WMOAreaTableRec*>(bsearch(&key, g_wmoAreaTableDB.m_numRecords <= 0 ? nullptr : g_wmoAreaTableDB.m_records, g_wmoAreaTableDB.m_numRecords, sizeof(WMOAreaTableRec), CompareWMOAreaRec));
 }
 
+// VERIFY: 3db3bfb2 manual
+// OFFSET: 0x00990680
+static int32_t FixMul16(int32_t a, int32_t b) {
+    if (a == 0 || b == 0x10000) {
+        return a;
+    }
+
+    uint32_t absA = a < 0 ? 0u - static_cast<uint32_t>(a) : static_cast<uint32_t>(a);
+    uint32_t absB = b < 0 ? 0u - static_cast<uint32_t>(b) : static_cast<uint32_t>(b);
+    uint32_t sign = static_cast<uint32_t>(a) ^ static_cast<uint32_t>(b);
+    uint32_t result;
+
+    if (absA < 0x801 && absB < 0x100001) {
+        result = (absA * absB + 0x8000) >> 16;
+    } else {
+        result = ((absB & 0xFFFF) * (absA & 0xFFFF) >> 16) + (absB >> 16) * (absA & 0xFFFF) + (absA >> 16) * absB;
+    }
+
+    if (static_cast<int32_t>(sign) < 0) {
+        result = 0u - result;
+    }
+
+    return static_cast<int32_t>(result);
+}
+
 // VERIFY: ff49ec1c manual
 // OFFSET: 0x007A3D50
 bool CMap::GetChunkLiquidFacets(CMapChunk* chunk, CWFrustum* frustum, CiRect* rect, CChunkLiquid* liquid, World::FacetData* facets) {
