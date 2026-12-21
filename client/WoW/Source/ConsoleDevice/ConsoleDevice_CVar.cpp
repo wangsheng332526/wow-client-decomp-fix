@@ -173,12 +173,12 @@ static bool CVGxApiCallback(CVar* var, const char* oldValue, const char* value, 
         }
 
         if (!first) {
-            strcat(message, ", ");
+            snprintf(message + SStrLen(message), sizeof(message) - SStrLen(message), "%s", ", ");
         }
 
-        strcat(message, "'");
-        strcat(message, g_gxApiNames[api]);
-        strcat(message, "'");
+        snprintf(message + SStrLen(message), sizeof(message) - SStrLen(message), "%s", "'");
+        snprintf(message + SStrLen(message), sizeof(message) - SStrLen(message), "%s", g_gxApiNames[api]);
+        snprintf(message + SStrLen(message), sizeof(message) - SStrLen(message), "%s", "'");
         first = false;
     }
 
@@ -466,7 +466,7 @@ static bool CVGxResolutionCallback(CVar* var, const char* oldValue, const char* 
 
         for (uint32_t j = 0; j < resolutions.Count(); j++) {
             if (j) {
-                strcat(message, ", ");
+                snprintf(message + SStrLen(message), sizeof(message) - SStrLen(message), "%s", ", ");
             }
 
             if (SStrLen(message) > 100) {
@@ -475,8 +475,8 @@ static bool CVGxResolutionCallback(CVar* var, const char* oldValue, const char* 
             }
 
             char entry[16];
-            SStrPrintf(entry, 32, "%dx%d", resolutions[j].x, resolutions[j].y);
-            strcat(message, entry);
+            SStrPrintf(entry, sizeof(entry), "%dx%d", resolutions[j].x, resolutions[j].y);
+            snprintf(message + SStrLen(message), sizeof(message) - SStrLen(message), "%s", entry);
         }
 
         ConsoleWrite(message, DEFAULT_COLOR);
