@@ -170,6 +170,8 @@ void fileThreadFunc(void *data)
 	[SEE_ALSO]
 ]
 */
+// VERIFY: 05d250de manual
+// OFFSET: 0x008E7B10
 FMOD_RESULT FileThread::threadFunc()
 {
     if (mThreadActive)
