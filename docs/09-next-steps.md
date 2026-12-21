@@ -14,7 +14,13 @@ Correções aplicadas nesta rodada:
 - Workflows `version.yml`, `security-scan.yml`, `team-management.yml` com
   `needs`/job-level `uses:` inválidos corrigidos.
 
-Próximo: aguardar CI verde no push e atacar os bugs do Passo 2 por prioridade.
+Passo 2 (primeiro lote): `sprintf`→`snprintf` nos 6 sites de
+`WowServices/BattlenetLogin.cpp` e `strcpy`→`memcpy` em `Battlenet/Battlenet.cpp`
+(regra S6069). SHA1 em `SRP6_Client.cpp` (S4790) e casts de protocolo são
+intencionais/fidelidade ao binário 3.3.5a — não trocar.
+
+Nota: push para `origin` bloqueado (repositório GitHub arquivado/read-only);
+CI só roda de novo se o remoto for restaurado/forkado.
 
 ## Passo 1: Analisar Resultados do SonarQube
 
