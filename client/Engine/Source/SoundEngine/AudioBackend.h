@@ -38,8 +38,15 @@ enum AudioChannelState {
     AudioChannel_Stopped = 2,
 };
 
-class AudioSound;
-class AudioChannel;
+class AudioSound {
+    public:
+    virtual ~AudioSound() {}
+};
+
+class AudioChannel {
+    public:
+    virtual ~AudioChannel() {}
+};
 
 class AudioBackend {
     public:
