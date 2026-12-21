@@ -5260,6 +5260,67 @@ static int32_t FixMul16(int32_t a, int32_t b) {
     return static_cast<int32_t>(result);
 }
 
+// VERIFY: c6d5e8dd manual
+// OFFSET: 0x00990790
+static uint32_t FixDiv16(uint32_t* value, uint32_t divisor) {
+    uint32_t high = value[1];
+
+    if (static_cast<int32_t>(high) < 0) {
+        uint32_t low = value[0];
+        value[0] = 0u - low;
+        value[1] = static_cast<uint32_t>((0u - low) == 0) + ~high;
+    }
+
+    uint32_t sign = high ^ divisor;
+
+    if (static_cast<int32_t>(divisor) < 0) {
+        divisor = 0u - divisor;
+    }
+
+    uint32_t absHigh = value[1];
+    uint32_t result;
+
+    if (absHigh == 0) {
+        if (static_cast<int32_t>(divisor) < 1) {
+            result = 0x7FFFFFFF;
+        } else {
+            result = value[0] / divisor;
+        }
+
+        if (static_cast<int32_t>(sign) < 0) {
+            return 0u - result;
+        }
+    } else {
+        uint32_t low = value[0];
+
+        if (divisor <= absHigh) {
+            return static_cast<uint32_t>(static_cast<int32_t>(sign) < 0) * 2 + 0x7FFFFFFF;
+        }
+
+        result = 0;
+        int32_t bits = 0x20;
+
+        do {
+            absHigh = (absHigh << 1) | (low >> 31);
+            result <<= 1;
+
+            if (divisor <= absHigh) {
+                absHigh -= divisor;
+                result |= 1;
+            }
+
+            low <<= 1;
+            bits--;
+        } while (bits != 0);
+
+        if (static_cast<int32_t>(sign) < 0) {
+            result = 0u - result;
+        }
+    }
+
+    return result;
+}
+
 // VERIFY: ff49ec1c manual
 // OFFSET: 0x007A3D50
 bool CMap::GetChunkLiquidFacets(CMapChunk* chunk, CWFrustum* frustum, CiRect* rect, CChunkLiquid* liquid, World::FacetData* facets) {
