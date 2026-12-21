@@ -1,4 +1,4 @@
-#include "Map.h"
+﻿#include "Map.h"
 #include "WoW/Source/WorldClient/WorldLightingConstants.h"
 #include "WoW/Source/WorldClient/WorldConstants.h"
 #include "Engine/Source/ShaderEffect/ShadowCache.h"
@@ -5372,12 +5372,12 @@ void CMapBufferBlock::ResetState() {
 // VERIFY: 7aaecdb5 manual
 // OFFSET: 0x00990A50
 void CMapBufferBlock::UpdatePointers() {
-    this->m_workVertices = static_cast<uint8_t*>(this->m_vertices) + this->m_height * 8;
-    this->m_workVertexCount = this->m_height + this->m_vertexCount;
-    this->m_workIndices = static_cast<uint8_t*>(this->m_indices) + this->m_width * 2;
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
 
     if (this->m_initialized) {
-        this->m_unk50 = static_cast<uint8_t*>(this->m_faceData) + this->m_height * 8;
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
     }
 }
 
@@ -5387,15 +5387,15 @@ void CMapBufferBlock::UpdateOffsets() {
     this->m_workHeight = 0;
     this->m_workWidth = 0;
     this->m_deltaRow = 0;
-    this->m_workVertices = static_cast<uint8_t*>(this->m_vertices) + this->m_height * 8;
-    this->m_workVertexCount = this->m_height + this->m_vertexCount;
-    this->m_workIndices = static_cast<uint8_t*>(this->m_indices) + this->m_width * 2;
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
 
     if (this->m_initialized) {
-        this->m_unk50 = static_cast<uint8_t*>(this->m_faceData) + this->m_height * 8;
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
     }
 
-    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_unk2C));
+    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_data3));
 }
 
 // VERIFY: 91a7e1ea manual
@@ -5409,22 +5409,70 @@ void CMapBufferBlock::Advance() {
     this->m_row += this->m_deltaRow;
 
     for (uint32_t i = 0; i < static_cast<uint32_t>(static_cast<int32_t>(deltaCount)); i++) {
-        int16_t* entry = reinterpret_cast<int16_t*>(this->m_workIndices) + i;
+        int16_t* entry = reinterpret_cast<int16_t*>(this->m_work2) + i;
         *entry = static_cast<int16_t>(*entry + oldHeight);
     }
 
     this->m_workHeight = 0;
     this->m_workWidth = 0;
     this->m_deltaRow = 0;
-    this->m_workVertices = static_cast<uint8_t*>(this->m_vertices) + this->m_height * 8;
-    this->m_workVertexCount = this->m_height + this->m_vertexCount;
-    this->m_workIndices = static_cast<uint8_t*>(this->m_indices) + this->m_width * 2;
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
 
     if (this->m_initialized) {
-        this->m_unk50 = static_cast<uint8_t*>(this->m_faceData) + this->m_height * 8;
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
     }
 
-    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_unk2C));
+    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_data3));
+}
+
+// VERIFY: 83445cfd manual
+// OFFSET: 0x00990950
+void CMapBufferBlock::Reset() {
+    if (this->m_data0) {
+        this->m_owner->m_free(this->m_owner, this->m_data0);
+        this->m_data0 = nullptr;
+    }
+
+    if (this->m_data1) {
+        this->m_owner->m_free(this->m_owner, this->m_data1);
+        this->m_data1 = nullptr;
+    }
+
+    if (this->m_data2) {
+        this->m_owner->m_free(this->m_owner, this->m_data2);
+        this->m_data2 = nullptr;
+    }
+
+    if (this->m_data4) {
+        this->m_owner->m_free(this->m_owner, this->m_data4);
+        this->m_data4 = nullptr;
+    }
+
+    if (this->m_data3) {
+        this->m_owner->m_free(this->m_owner, this->m_data3);
+        this->m_data3 = nullptr;
+    }
+
+    this->m_count = 0;
+    this->m_unk08 = 0;
+    this->m_unk0C = 0;
+    this->m_width = 0;
+    this->m_height = 0;
+    this->m_row = 0;
+
+    for (int32_t i = 0; i < 8; i++) {
+        reinterpret_cast<uint32_t*>(this)[0xD + i] = reinterpret_cast<uint32_t*>(this)[5 + i];
+    }
+}
+
+// VERIFY: 6bfba83c manual
+// OFFSET: 0x00990A20
+void CMapBufferBlock::Destroy() {
+    CMapBufferOwner* owner = this->m_owner;
+    this->Reset();
+    owner->m_free(owner, this);
 }
 
 // VERIFY: ff49ec1c manual
@@ -6624,3 +6672,4 @@ void CMap::UpdateDoodadDefBounds(CMapDoodadDef* doodadDef) {
     doodadDef->ExtendChunkBounds();
     CMap::doodadDefList.LinkToTail(doodadDef);
 }
+
