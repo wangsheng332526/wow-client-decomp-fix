@@ -180,18 +180,18 @@ static void sLogMemoryHexDump(void (*logLineProc)(void*, const char*, ...), void
     }
 
     for (; numLines; --numLines) {
-        char* text = buffer + sprintf(buffer, LOG_PTR ": ", reinterpret_cast<uintptr_t>(address));
+        char* text = buffer + snprintf(buffer, sizeof(buffer), LOG_PTR ": ", reinterpret_cast<uintptr_t>(address));
 
         if (IsBadReadPtr(address, 16)) {
-            strcpy(text, "<can't read from this address>");
+            memcpy(text, "<can't read from this address>", sizeof("<can't read from this address>"));
             logLineProc(logLineProcParam, "%s", buffer);
             return;
         }
 
-        text += sprintf(text, "%02X %02X %02X %02X  ", address[0], address[1], address[2], address[3]);
-        text += sprintf(text, "%02X %02X %02X %02X  ", address[4], address[5], address[6], address[7]);
-        text += sprintf(text, "%02X %02X %02X %02X  ", address[8], address[9], address[10], address[11]);
-        text += sprintf(text, "%02X %02X %02X %02X  ", address[12], address[13], address[14], address[15]);
+        text += snprintf(text, sizeof(buffer) - (text - buffer), "%02X %02X %02X %02X  ", address[0], address[1], address[2], address[3]);
+        text += snprintf(text, sizeof(buffer) - (text - buffer), "%02X %02X %02X %02X  ", address[4], address[5], address[6], address[7]);
+        text += snprintf(text, sizeof(buffer) - (text - buffer), "%02X %02X %02X %02X  ", address[8], address[9], address[10], address[11]);
+        text += snprintf(text, sizeof(buffer) - (text - buffer), "%02X %02X %02X %02X  ", address[12], address[13], address[14], address[15]);
 
         for (uint32_t i = 0; i < 16; ++i) {
             text[i] = isprint(address[i]) ? address[i] : '.';
@@ -258,7 +258,7 @@ static void sLogUserName(void (*logLineProc)(void*, const char*, ...), void* log
     DWORD size = 257;
 
     if (!GetUserNameA(userName, &size)) {
-        strcpy(userName, "<unknown>");
+        memcpy(userName, "<unknown>", sizeof("<unknown>"));
     }
 
     logLineProc(logLineProcParam, "%-10s%s", "User:", userName);
@@ -271,7 +271,7 @@ static void sLogComputerName(void (*logLineProc)(void*, const char*, ...), void*
     DWORD size = sizeof(computerName);
 
     if (!GetComputerNameA(computerName, &size)) {
-        strcpy(computerName, "<unknown>");
+        memcpy(computerName, "<unknown>", sizeof("<unknown>"));
     }
 
     logLineProc(logLineProcParam, "%-10s%s", "Computer:", computerName);
@@ -409,7 +409,7 @@ static void sGetLogicalAddress(void* addr, char* moduleName, uint32_t moduleName
 
 // VERIFY: dc735a81 manual
 // OFFSET: 0x0077D310
-static int32_t sDbgHelpGetStackFrameInfo(DWORD_PTR address, char* moduleName, char* symbolName, uint32_t* symbolDisplacement, char* fileName, uint32_t* lineNumber) {
+static int32_t sDbgHelpGetStackFrameInfo(DWORD_PTR address, char* moduleName, uint32_t moduleNameSize, char* symbolName, uint32_t symbolNameSize, uint32_t* symbolDisplacement, char* fileName, uint32_t* lineNumber) {
     int32_t err = 0;
 
     IMAGEHLP_MODULE module;
@@ -417,9 +417,9 @@ static int32_t sDbgHelpGetStackFrameInfo(DWORD_PTR address, char* moduleName, ch
     module.SizeOfStruct = sizeof(module);
 
     if (sgDbgHelpDll.SymGetModuleInfo(GetCurrentProcess(), address, &module)) {
-        strcpy(moduleName, sGetPathLeaf(module.ImageName));
+        SStrCopy(moduleName, sGetPathLeaf(module.ImageName), moduleNameSize);
     } else {
-        strcpy(moduleName, "<unknown module>");
+        SStrCopy(moduleName, "<unknown module>", moduleNameSize);
         err = 1;
     }
 
@@ -437,13 +437,13 @@ static int32_t sDbgHelpGetStackFrameInfo(DWORD_PTR address, char* moduleName, ch
     DWORD_PTR displacement;
 
     if (!sgDbgHelpDll.SymGetSymFromAddr(GetCurrentProcess(), address, &displacement, symbol)) {
-        strcpy(symbolName, "<unknown symbol>");
+        SStrCopy(symbolName, "<unknown symbol>", symbolNameSize);
         *symbolDisplacement = 0;
 
         return err | 4;
     }
 
-    SStrCopy(symbolName, symbol->Name, 256);
+    SStrCopy(symbolName, symbol->Name, symbolNameSize);
     *symbolDisplacement = static_cast<uint32_t>(displacement);
 
     IMAGEHLP_LINE line;
@@ -477,7 +477,7 @@ static void sLogDbgHelpStackFrame(uint32_t logOptions, void (*logLineProc)(void*
     uint32_t lineNumber;
     uint32_t symbolDisplacement;
     DWORD_PTR address = stackFrame->AddrPC.Offset;
-    int32_t err = sDbgHelpGetStackFrameInfo(address, moduleName, symbolName, &symbolDisplacement, fileName, &lineNumber);
+    int32_t err = sDbgHelpGetStackFrameInfo(address, moduleName, sizeof(moduleName), symbolName, sizeof(symbolName), &symbolDisplacement, fileName, &lineNumber);
 
     if (err & 1) {
         sLogVerboseMessage(logOptions, logLineProc, logLineProcParam, "**** SymGetModuleInfo() failed, error: %d", GetLastError());
