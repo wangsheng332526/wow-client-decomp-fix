@@ -409,6 +409,22 @@ void CMapObjGroup::CreateDataPointers(SIffChunk* dataChunk) {
     this->CreateOptionalDataPointers(reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size));
 }
 
+// VERIFY: e4523402 manual
+// OFFSET: 0x007D7EB0
+void CMapObj::PostloadGroups() {
+    this->Load();
+    this->CreateMaterials();
+    this->m_argbColor = *reinterpret_cast<CImVector*>(&this->m_header->m_ambColor);
+    this->m_bbox = this->m_header->m_boundingBox;
+    this->m_mapObjGroupCount = this->m_groupInfoCount;
+
+    for (uint32_t i = 0; i < static_cast<uint32_t>(this->m_groupInfoCount); i++) {
+        this->m_mapObjGroupArray[i] = CMap::AllocMapObjGroup();
+    }
+
+    this->m_isGroupLoaded = 1;
+}
+
 // VERIFY: aea1ef5e manual
 // OFFSET: 0x007D8050
 void CMapObj::PostloadCallback(void* arg) {
@@ -417,17 +433,7 @@ void CMapObj::PostloadCallback(void* arg) {
     AsyncFileReadDestroyObject(mapObj->m_asyncObject);
     mapObj->m_asyncObject = nullptr;
     mapObj->m_asyncLoadLink.Unlink();
-    mapObj->Load();
-    mapObj->CreateMaterials();
-    mapObj->m_argbColor = *reinterpret_cast<CImVector*>(&mapObj->m_header->m_ambColor);
-    mapObj->m_bbox = mapObj->m_header->m_boundingBox;
-    mapObj->m_mapObjGroupCount = mapObj->m_groupInfoCount;
-
-    for (uint32_t i = 0; i < static_cast<uint32_t>(mapObj->m_groupInfoCount); i++) {
-        mapObj->m_mapObjGroupArray[i] = CMap::AllocMapObjGroup();
-    }
-
-    mapObj->m_isGroupLoaded = 1;
+    mapObj->PostloadGroups();
 }
 
 // VERIFY: 737e6a62 manual

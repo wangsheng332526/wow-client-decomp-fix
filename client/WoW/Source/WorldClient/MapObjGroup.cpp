@@ -1137,6 +1137,11 @@ void CMapObjGroup::Initialize() {
     CMapObjGroup::indexVBList.m_pool = nullptr;
 }
 
+// VERIFY: 2f7b1cd3 manual
+// OFFSET: 0x007CAAE0
+VBBList::~VBBList() {
+}
+
 // VERIFY: 6dcd01f3 manual
 // OFFSET: 0x007CB870
 void VBBList::Destroy() {
