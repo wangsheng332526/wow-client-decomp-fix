@@ -1,0 +1,97 @@
+{
+  // Configuration for debugging WoW Client decompilation project
+  // Generated for wow-client-decomp project
+  // Targets: Wow, WowClient, MapViewer, M2Viewer
+  
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch WowClient (x64 Release)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/x64/bin/Win/WowClient64.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "environment": [
+        {
+          "name": " WOW_CLIENT_PATH",
+          "value": "${workspaceFolder}/client/bin/Win"
+        }
+      ],
+      "externalConsole": false,
+      "MIMode": "native",
+      "setupCommands": [
+        {
+          "description": "Enable pretty printing",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "build-wowclient-x64"
+    },
+    {
+      "name": "Launch Wow (x64 Release)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/x64/bin/Win/Wow.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "externalConsole": false,
+      "MIMode": "native",
+      "preLaunchTask": "build-wow-x64"
+    },
+    {
+      "name": "Launch MapViewer (x64)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/x64/bin/Win/MapViewer.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "externalConsole": false,
+      "MIMode": "native",
+      "preLaunchTask": "build-mapviewer-x64"
+    },
+    {
+      "name": "Launch M2Viewer (x64)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/x64/bin/Win/M2Viewer.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "externalConsole": false,
+      "MIMode": "native",
+      "preLaunchTask": "build-m2viewer-x64"
+    },
+    {
+      "name": "Run Unit Tests (Coverage)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/sonar/wow_tests.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/sonar",
+      "externalConsole": false,
+      "MIMode": "native",
+      "preLaunchTask": "build-tests-coverage"
+    },
+    {
+      "name": "Debug WowClient with Data Path",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/x64/bin/Win/WowClient64.exe",
+      "args": [
+        "-data",
+        "${workspaceFolder}/decomp"
+      ],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "externalConsole": false,
+      "MIMode": "native",
+      "preLaunchTask": "build-wowclient-x64"
+    }
+  ]
+}
