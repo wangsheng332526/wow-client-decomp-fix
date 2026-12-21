@@ -79,6 +79,38 @@ def total_functions(repo_root: str) -> tuple:
     return FALLBACK_TOTAL_FUNCTIONS, "fallback (ultima contagem Ghidra)"
 
 
+def gap_breakdown(repo_root: str, ported) -> dict:
+    """Classifica a lacuna usando os metadados do decompile-index.json.
+
+    Separa o que nao deve ser portado (imports de DLL, thunks, CRT/lib
+    nomeadas) do que sao FUN_ anonimas (candidatas a logica do cliente).
+    """
+    index = os.path.join(repo_root, "decomp", "decompile-index.json")
+    out = {}
+    if not os.path.exists(index):
+        return out
+    try:
+        with open(index, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return out
+    for entry in data.get("functions") or []:
+        addr = str(entry.get("address", ""))
+        if not addr.startswith("0x") or int(addr, 16) in ported:
+            continue
+        name = entry.get("name") or ""
+        if "::" in name:
+            cat = "import_dll"
+        elif name.lower().startswith("thunk"):
+            cat = "thunk"
+        elif not name.startswith("FUN_"):
+            cat = "named_crt_lib"
+        else:
+            cat = "anonymous_candidate"
+        out[cat] = out.get(cat, 0) + 1
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", action="store_true")
@@ -98,6 +130,7 @@ def main() -> int:
         "total_functions_source": total_source,
         "coverage_percent": round(coverage, 2),
         "gap_functions": total - len(addresses),
+        "gap_breakdown": gap_breakdown(repo, addresses),
         "behavioral_gap_markers": stubs,
         "tags_per_top_dir": dict(sorted(per_dir.items(), key=lambda kv: -kv[1])[:8]),
     }
@@ -113,6 +146,10 @@ def main() -> int:
         print(f"Cobertura                         : {coverage:5.2f}%")
         print(f"Funcoes faltando                  : {total - len(addresses):>6}")
         print(f"Marcadores de lacuna (stub/TODO)  : {stubs:>6}")
+        if result["gap_breakdown"]:
+            print("Lacuna por categoria (decompile-index):")
+            for k, v in sorted(result["gap_breakdown"].items(), key=lambda kv: -kv[1]):
+                print(f"  {k:<24} {v:>6}")
         print("Tags por diretorio de topo:")
         for k, v in result["tags_per_top_dir"].items():
             print(f"  {k:<24} {v:>6}")
