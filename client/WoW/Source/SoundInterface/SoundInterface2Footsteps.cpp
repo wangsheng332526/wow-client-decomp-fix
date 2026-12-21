@@ -21,6 +21,11 @@ bool CGUnit_C::IsActivePlayer() {
     return this->m_obj->m_guid == ClntObjMgrGetActivePlayer();
 }
 
+// VERIFY: 75edac79 manual
+// OFFSET: 0x004CEE80
+FOOTSTEPSNDCACHE::~FOOTSTEPSNDCACHE() {
+}
+
 // VERIFY: 1432f0e0 manual
 // OFFSET: 0x004CF060
 void SI2::FreeFootstepSounds() {

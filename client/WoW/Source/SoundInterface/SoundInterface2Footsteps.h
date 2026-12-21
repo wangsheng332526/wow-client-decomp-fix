@@ -10,6 +10,7 @@ struct FOOTSTEPSNDCACHE : public TSHashObject<FOOTSTEPSNDCACHE, HASHKEY_NONE> {
     /* 0028 */ TSGrowableArray<uint32_t> m_splashSounds;
 
     FOOTSTEPSNDCACHE();
+    ~FOOTSTEPSNDCACHE();
 };
 
 #endif
