@@ -52,25 +52,18 @@ target_include_directories(lzma
 )
 
 if (WIN32)
-    # NvAPI: usar biblioteca oficial se disponível, senão usar stub
-    if (CMAKE_SIZEOF_VOID_P EQUAL 8)
-        set(NVAPI_LIB ${CMAKE_CURRENT_SOURCE_DIR}/nvapi/amd64/nvapi64.lib)
-    else ()
-        set(NVAPI_LIB ${CMAKE_CURRENT_SOURCE_DIR}/nvapi/x86/nvapi.lib)
-    endif ()
-
-    if (EXISTS ${NVAPI_LIB})
-        add_library(nvapi INTERFACE)
-        target_link_libraries(nvapi INTERFACE ${NVAPI_LIB})
-    else()
-        add_library(nvapi STATIC nvapi_stub.cpp)
-        message(WARNING "NvAPI: biblioteca oficial não encontrada (${NVAPI_LIB}), usando stub nvapi_stub.cpp")
-    endif ()
+    add_library(nvapi INTERFACE)
 
     target_include_directories(nvapi
         INTERFACE
             ${CMAKE_CURRENT_SOURCE_DIR}/nvapi
     )
+
+    if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+        target_link_libraries(nvapi INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/nvapi/amd64/nvapi64.lib)
+    else ()
+        target_link_libraries(nvapi INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/nvapi/x86/nvapi.lib)
+    endif ()
 endif ()
 
 add_library(freetype STATIC
@@ -191,24 +184,4 @@ if (WIN32)
         PUBLIC
             ${CMAKE_SOURCE_DIR}
     )
-
-    # dbghelp stub: usar biblioteca do sistema se disponível, senão usar stub minimalista
-    # O dbghelp é parte do Windows SDK e fornece symbolização de crash
-    if (CMAKE_SIZEOF_VOID_P EQUAL 8)
-        set(DBGHELP_LIB ${CMAKE_CURRENT_BINARY_DIR}/dbghelp_stub.lib)
-    else ()
-        set(DBGHELP_LIB "")
-    endif ()
-
-    # Verificar se dbghelp.lib existe no Windows SDK
-    find_library(DBGHELP_SYSTEM_LIB NAMES dbghelp PATHS "C:/Program Files (x86)/Windows Kits/10/Lib" NO_DEFAULT_PATH)
-    
-    if (DBGHELP_SYSTEM_LIB AND EXISTS ${DBGHELP_SYSTEM_LIB})
-        add_library(dbghelp INTERFACE)
-        target_link_libraries(dbghelp INTERFACE ${DBGHELP_SYSTEM_LIB})
-        message(STATUS "dbghelp: usando biblioteca do sistema (${DBGHELP_SYSTEM_LIB})")
-    else()
-        add_library(dbghelp STATIC dbghelp/dbghelp_stub.cpp)
-        message(WARNING "dbghelp: biblioteca do sistema não encontrada, usando stub dbghelp_stub.cpp - symbolização de crash limitada")
-    endif ()
 endif ()
