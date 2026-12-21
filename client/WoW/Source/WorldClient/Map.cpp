@@ -5381,6 +5381,52 @@ void CMapBufferBlock::UpdatePointers() {
     }
 }
 
+// VERIFY: 79196d56 manual
+// OFFSET: 0x00990B20
+void CMapBufferBlock::UpdateOffsets() {
+    this->m_workHeight = 0;
+    this->m_workWidth = 0;
+    this->m_deltaRow = 0;
+    this->m_workVertices = static_cast<uint8_t*>(this->m_vertices) + this->m_height * 8;
+    this->m_workVertexCount = this->m_height + this->m_vertexCount;
+    this->m_workIndices = static_cast<uint8_t*>(this->m_indices) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_unk50 = static_cast<uint8_t*>(this->m_faceData) + this->m_height * 8;
+    }
+
+    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_unk2C));
+}
+
+// VERIFY: 91a7e1ea manual
+// OFFSET: 0x00990B80
+void CMapBufferBlock::Advance() {
+    int16_t oldHeight = this->m_height;
+    int16_t deltaCount = this->m_workWidth;
+
+    this->m_height = this->m_workHeight + oldHeight;
+    this->m_width = static_cast<int16_t>(this->m_width + this->m_workWidth);
+    this->m_row += this->m_deltaRow;
+
+    for (uint32_t i = 0; i < static_cast<uint32_t>(static_cast<int32_t>(deltaCount)); i++) {
+        int16_t* entry = reinterpret_cast<int16_t*>(this->m_workIndices) + i;
+        *entry = static_cast<int16_t>(*entry + oldHeight);
+    }
+
+    this->m_workHeight = 0;
+    this->m_workWidth = 0;
+    this->m_deltaRow = 0;
+    this->m_workVertices = static_cast<uint8_t*>(this->m_vertices) + this->m_height * 8;
+    this->m_workVertexCount = this->m_height + this->m_vertexCount;
+    this->m_workIndices = static_cast<uint8_t*>(this->m_indices) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_unk50 = static_cast<uint8_t*>(this->m_faceData) + this->m_height * 8;
+    }
+
+    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_unk2C));
+}
+
 // VERIFY: ff49ec1c manual
 // OFFSET: 0x007A3D50
 bool CMap::GetChunkLiquidFacets(CMapChunk* chunk, CWFrustum* frustum, CiRect* rect, CChunkLiquid* liquid, World::FacetData* facets) {

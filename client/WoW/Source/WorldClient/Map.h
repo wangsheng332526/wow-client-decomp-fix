@@ -445,6 +445,8 @@ class CMapBufferBlock {
 
     void ResetState();
     void UpdatePointers();
+    void UpdateOffsets();
+    void Advance();
 };
 
 const LiquidTypeRec* GetLiquidTypeRecForArea(uint32_t areaId, uint16_t liquidType);
