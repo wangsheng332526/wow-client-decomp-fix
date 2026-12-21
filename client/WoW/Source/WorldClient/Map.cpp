@@ -5321,6 +5321,42 @@ static uint32_t FixDiv16(uint32_t* value, uint32_t divisor) {
     return result;
 }
 
+// VERIFY: 548c501b manual
+// OFFSET: 0x00990700
+static void Mul64(uint32_t a, uint32_t b, uint32_t* result) {
+    uint32_t absA = a;
+
+    if (static_cast<int32_t>(a) < 0) {
+        absA = 0u - a;
+    }
+
+    uint32_t sign = a ^ b;
+
+    if (static_cast<int32_t>(b) < 0) {
+        b = 0u - b;
+    }
+
+    uint32_t aHigh = static_cast<uint32_t>(static_cast<int32_t>(absA) >> 16);
+    uint32_t bHigh = static_cast<uint32_t>(static_cast<int32_t>(b) >> 16);
+    uint32_t low = (b & 0xFFFF) * aHigh;
+    uint32_t high = bHigh * aHigh;
+    uint32_t mid = bHigh * (absA & 0xFFFF) + low;
+
+    if (mid < low) {
+        high += 0x10000;
+    }
+
+    uint32_t productLow = (b & 0xFFFF) * (absA & 0xFFFF) + mid * 0x10000;
+    uint32_t productHigh = static_cast<uint32_t>(productLow < mid * 0x10000) + high + (mid >> 16);
+    result[0] = productLow;
+    result[1] = productHigh;
+
+    if (static_cast<int32_t>(sign) < 0) {
+        result[0] = 0u - productLow;
+        result[1] = static_cast<uint32_t>((0u - productLow) == 0) + ~productHigh;
+    }
+}
+
 // VERIFY: ff49ec1c manual
 // OFFSET: 0x007A3D50
 bool CMap::GetChunkLiquidFacets(CMapChunk* chunk, CWFrustum* frustum, CiRect* rect, CChunkLiquid* liquid, World::FacetData* facets) {
