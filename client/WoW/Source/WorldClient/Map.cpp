@@ -5387,6 +5387,39 @@ void CMapBufferOwner::Free(void** ptr) {
     }
 }
 
+// VERIFY: 0f51bda1 manual
+// OFFSET: 0x009908B0
+void CMapBufferOwner::Release(CMapBufferOwner** slot, int32_t param) {
+    CMapBufferOwner* owner = *slot;
+
+    if (owner->m_callback) {
+        owner->m_callback(owner);
+    }
+
+    if (param == 0) {
+        owner->m_unk1C->m_free(owner->m_unk1C, owner);
+    }
+
+    *slot = nullptr;
+}
+
+static_assert(sizeof(CMapBufferBlock) >= 0x58, "CMapBufferBlock deve cobrir os 0x58 bytes do binario");
+
+// VERIFY: 923a3c56 manual
+// OFFSET: 0x009908E0
+uint32_t CMapBufferBlock::Create(CMapBufferOwner* owner, CMapBufferBlock** out) {
+    CMapBufferBlock* block = static_cast<CMapBufferBlock*>(owner->m_alloc(owner, sizeof(CMapBufferBlock)));
+
+    if (!block) {
+        return 0x40;
+    }
+
+    memset(block, 0, sizeof(CMapBufferBlock));
+    block->m_owner = owner;
+    *out = block;
+    return 0;
+}
+
 // VERIFY: 95d99b4e manual
 // OFFSET: 0x00990920
 void CMapBufferBlock::ResetState() {
