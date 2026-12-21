@@ -536,6 +536,15 @@ uint8_t CDataStore::GetByte() {
     return val;
 }
 
+// VERIFY: manual (nome inferido: le uint32 por valor, analogo a GetByte)
+// OFFSET: 0x00401170
+uint32_t CDataStore::GetUInt32() {
+    uint32_t val = 0;
+    this->Get(val);
+
+    return val;
+}
+
 // VERIFY: 76f41d37 auto
 // OFFSET: 0x0050F420
 CDataStore& CDataStore::Get(int32_t& val) {
