@@ -106,8 +106,8 @@ void CM2Shared::LoadFailedCallback(void* param) {
 
 // VERIFY: df13c778 manual
 // OFFSET: 0x00835A20
-static void MakeAnimFileName(const char* fileName, uint32_t id, uint32_t variation, char* result) {
-    strcpy(result, fileName);
+static void MakeAnimFileName(const char* fileName, uint32_t id, uint32_t variation, char* result, size_t resultSize) {
+    SStrCopy(result, fileName, resultSize);
 
     char* extension = strrchr(result, '.');
 
@@ -115,13 +115,14 @@ static void MakeAnimFileName(const char* fileName, uint32_t id, uint32_t variati
         *extension = '\0';
     }
 
-    sprintf(&result[strlen(result)], "%04d-%02d.anim", id, variation);
+    size_t length = strlen(result);
+    snprintf(result + length, resultSize - length, "%04d-%02d.anim", id, variation);
 }
 
 // VERIFY: 90b40e33 manual
 // OFFSET: 0x00835A80
-static void MakeSkinFileName(const char* fileName, uint32_t profile, char* result) {
-    strcpy(result, fileName);
+static void MakeSkinFileName(const char* fileName, uint32_t profile, char* result, size_t resultSize) {
+    SStrCopy(result, fileName, resultSize);
 
     char* extension = strrchr(result, '.');
 
@@ -129,7 +130,8 @@ static void MakeSkinFileName(const char* fileName, uint32_t profile, char* resul
         *extension = '\0';
     }
 
-    sprintf(&result[strlen(result)], "%02d.skin", profile);
+    size_t length = strlen(result);
+    snprintf(result + length, resultSize - length, "%02d.skin", profile);
 }
 
 // VERIFY: b5295fba manual
@@ -574,8 +576,7 @@ CShaderEffect* CM2Shared::GetEffect(uint32_t textureCount, uint16_t shader, uint
     }
 
     char effectName[256];
-    strcpy(effectName, vertexShader);
-    strcat(effectName, pixelShader);
+    snprintf(effectName, sizeof(effectName), "%s%s", vertexShader, pixelShader);
 
     CShaderEffect* effect = CShaderEffectManager::GetEffect(effectName);
 
@@ -745,8 +746,7 @@ CShaderEffect* CM2Shared::GetEffect(M2Batch* batch) {
         }
 
         char effectName[256];
-        strcpy(effectName, vertexShader);
-        strcat(effectName, pixelShader);
+        snprintf(effectName, sizeof(effectName), "%s%s", vertexShader, pixelShader);
 
         effect = CShaderEffectManager::GetEffect(effectName);
 
@@ -1600,7 +1600,7 @@ void CM2Shared::SkinProfileLoadedCallback(void* param) {
 // OFFSET: 0x0083CB40
 int32_t CM2Shared::LoadSkinProfile(uint32_t profile) {
     char fileName[260];
-    MakeSkinFileName(this->m_fileName, profile, fileName);
+    MakeSkinFileName(this->m_fileName, profile, fileName, sizeof(fileName));
 
     SFileImpl* file;
 
@@ -2013,7 +2013,7 @@ CM2SequenceLoad* CM2Shared::LoadLowPrioritySequence(uint16_t sequenceIndex) {
     }
 
     char fileName[260];
-    MakeAnimFileName(this->m_fileName, source->m_id, source->m_variationIndex, fileName);
+    MakeAnimFileName(this->m_fileName, source->m_id, source->m_variationIndex, fileName, sizeof(fileName));
 
     SFileImpl* file;
 

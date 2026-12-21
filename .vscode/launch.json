@@ -1,0 +1,64 @@
+{
+  // Configuracoes de depuracao do wow-client-decomp (VS Code + cppvsdbg)
+  // Executaveis gerados em client/bin/Win (RUNTIME_OUTPUT_DIRECTORY dos CMakeLists).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "WowClient (x64) - depurar",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/client/bin/Win/WowClient64.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "console": "internalConsole",
+      "preLaunchTask": "build-wowclient-x64"
+    },
+    {
+      "name": "WowClient (Win32) - depurar",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/client/bin/Win/WowClient32.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "console": "internalConsole",
+      "preLaunchTask": "build-wowclient-win32"
+    },
+    {
+      "name": "Wow64 - depurar",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/client/bin/Win/Wow64.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "console": "internalConsole"
+    },
+    {
+      "name": "Testes unitarios (wow_tests) - depurar",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/sonar-repro/bin/wow_tests.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/sonar-repro",
+      "console": "internalConsole",
+      "preLaunchTask": "build-tests"
+    },
+    {
+      "name": "WowClient com Data explicito",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/client/bin/Win/WowClient64.exe",
+      "args": [
+        "-data",
+        "${workspaceFolder}/client/bin/Win/Data"
+      ],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/client/bin/Win",
+      "console": "internalConsole",
+      "preLaunchTask": "build-wowclient-x64"
+    }
+  ]
+}

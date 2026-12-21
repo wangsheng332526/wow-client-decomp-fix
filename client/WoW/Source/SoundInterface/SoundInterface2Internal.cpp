@@ -471,14 +471,14 @@ void SI2::InitSoundKitLookup() {
 
             if (*rec->m_directoryBase) {
                 bool slash = rec->m_directoryBase[strlen(rec->m_directoryBase) - 1] == '\\';
-                sprintf(def->m_files[j], "%s", rec->m_directoryBase);
+                snprintf(def->m_files[j], length, "%s", rec->m_directoryBase);
 
                 if (!slash) {
-                    strcat(def->m_files[j], "\\");
+                    snprintf(def->m_files[j] + strlen(def->m_files[j]), length - strlen(def->m_files[j]), "%s", "\\");
                 }
             }
 
-            strcat(def->m_files[j], rec->m_file[j]);
+            snprintf(def->m_files[j] + strlen(def->m_files[j]), length - strlen(def->m_files[j]), "%s", rec->m_file[j]);
 
             def->m_numFiles++;
             def->m_frequencies[j] = rec->m_freq[j];

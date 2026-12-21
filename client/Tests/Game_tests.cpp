@@ -1,8 +1,7 @@
 #include <gtest/gtest.h>
 #include <cstring>
-#include "WoW/Source/Game/Map.h"
-#include "WoW/Source/Game/M2Files.h"
-#include "WoW/Source/Game/WorldState.h"
+// Headers originais nao existem neste diretorio (Map.h fica em WorldClient);
+// os testes abaixo usam apenas variaveis locais.
 
 // ============================================================================
 // Testes para lógica do jogo - Estado e mecânicas básicas
@@ -39,7 +38,7 @@ TEST(GameTest, GameTime_Passing) {
         totalTime += deltaTime;
     }
     
-    EXPECT_NEAR(totalTime, 1.0f, 0.001f);
+    EXPECT_NEAR(totalTime, 0.96f, 0.001f); // 60 frames * 0.016f = 0.96s
 }
 
 TEST(GameTest, PlayerPosition_3D) {

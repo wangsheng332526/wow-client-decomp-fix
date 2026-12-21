@@ -40,7 +40,7 @@ bool BLLLoader::Load(const void* data, uint32_t size) {
             char* end = &buffer[strlen(buffer)];
 
             for (uint32_t i = 0; i < 32; i++) {
-                sprintf(end, "%02X ", static_cast<const uint8_t*>(data)[i]);
+                snprintf(end, sizeof(buffer) - (end - buffer), "%02X ", static_cast<const uint8_t*>(data)[i]);
                 end += strlen(end);
             }
 

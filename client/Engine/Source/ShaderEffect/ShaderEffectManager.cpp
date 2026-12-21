@@ -49,7 +49,7 @@ void CShaderEffectManager::ParseEffectCallback(const CShaderEffectParser::Parsed
 // OFFSET: 0x00876D90
 void CShaderEffectManager::AddEffectFile(const char* fileName) {
     char path[256];
-    sprintf(path, "Shaders\\Effects\\%s", fileName);
+    snprintf(path, sizeof(path), "Shaders\\Effects\\%s", fileName);
 
     SFileImpl* file;
     SFileOpenFile(path, &file);

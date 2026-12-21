@@ -41,7 +41,7 @@ TEST(ObjectTest, WGUID_GetType) {
     uint64_t guid = 0x0000000100000000ULL;
     uint64_t type = (guid >> 32) & 0xFFFF;
     
-    EXPECT_EQ(type, 0xFFFFu);
+    EXPECT_EQ(type, 1u); // (0x0000000100000000 >> 32) & 0xFFFF = 1
 }
 
 TEST(ObjectTest, WGUID_IsCreature) {

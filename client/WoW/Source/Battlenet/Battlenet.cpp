@@ -101,7 +101,7 @@ Battlenet::Library* Battlenet::Library::LoadApplicationBundle(const char* name, 
     }
 
     memcpy(path, name, length);
-    strcpy(&path[length], ".dll");
+    memcpy(&path[length], ".dll", sizeof(".dll")); // 4 chars + NUL; alocacao length+5 acima
 
     Library* library = Battlenet::Library::Load(path, allocator);
     allocator.Free(path);

@@ -1,4 +1,4 @@
-#include "Map.h"
+﻿#include "Map.h"
 #include "WoW/Source/WorldClient/WorldLightingConstants.h"
 #include "WoW/Source/WorldClient/WorldConstants.h"
 #include "Engine/Source/ShaderEffect/ShadowCache.h"
@@ -5235,6 +5235,339 @@ WMOAreaTableRec* GetWMOAreaRec(int32_t wmoId, int32_t nameSet, int32_t groupId) 
     return static_cast<WMOAreaTableRec*>(bsearch(&key, g_wmoAreaTableDB.m_numRecords <= 0 ? nullptr : g_wmoAreaTableDB.m_records, g_wmoAreaTableDB.m_numRecords, sizeof(WMOAreaTableRec), CompareWMOAreaRec));
 }
 
+// VERIFY: 3db3bfb2 manual
+// OFFSET: 0x00990680
+static int32_t FixMul16(int32_t a, int32_t b) {
+    if (a == 0 || b == 0x10000) {
+        return a;
+    }
+
+    uint32_t absA = a < 0 ? 0u - static_cast<uint32_t>(a) : static_cast<uint32_t>(a);
+    uint32_t absB = b < 0 ? 0u - static_cast<uint32_t>(b) : static_cast<uint32_t>(b);
+    uint32_t sign = static_cast<uint32_t>(a) ^ static_cast<uint32_t>(b);
+    uint32_t result;
+
+    if (absA < 0x801 && absB < 0x100001) {
+        result = (absA * absB + 0x8000) >> 16;
+    } else {
+        result = ((absB & 0xFFFF) * (absA & 0xFFFF) >> 16) + (absB >> 16) * (absA & 0xFFFF) + (absA >> 16) * absB;
+    }
+
+    if (static_cast<int32_t>(sign) < 0) {
+        result = 0u - result;
+    }
+
+    return static_cast<int32_t>(result);
+}
+
+// VERIFY: c6d5e8dd manual
+// OFFSET: 0x00990790
+static uint32_t FixDiv16(uint32_t* value, uint32_t divisor) {
+    uint32_t high = value[1];
+
+    if (static_cast<int32_t>(high) < 0) {
+        uint32_t low = value[0];
+        value[0] = 0u - low;
+        value[1] = static_cast<uint32_t>((0u - low) == 0) + ~high;
+    }
+
+    uint32_t sign = high ^ divisor;
+
+    if (static_cast<int32_t>(divisor) < 0) {
+        divisor = 0u - divisor;
+    }
+
+    uint32_t absHigh = value[1];
+    uint32_t result;
+
+    if (absHigh == 0) {
+        if (static_cast<int32_t>(divisor) < 1) {
+            result = 0x7FFFFFFF;
+        } else {
+            result = value[0] / divisor;
+        }
+
+        if (static_cast<int32_t>(sign) < 0) {
+            return 0u - result;
+        }
+    } else {
+        uint32_t low = value[0];
+
+        if (divisor <= absHigh) {
+            return static_cast<uint32_t>(static_cast<int32_t>(sign) < 0) * 2 + 0x7FFFFFFF;
+        }
+
+        result = 0;
+        int32_t bits = 0x20;
+
+        do {
+            absHigh = (absHigh << 1) | (low >> 31);
+            result <<= 1;
+
+            if (divisor <= absHigh) {
+                absHigh -= divisor;
+                result |= 1;
+            }
+
+            low <<= 1;
+            bits--;
+        } while (bits != 0);
+
+        if (static_cast<int32_t>(sign) < 0) {
+            result = 0u - result;
+        }
+    }
+
+    return result;
+}
+
+// VERIFY: 548c501b manual
+// OFFSET: 0x00990700
+static void Mul64(uint32_t a, uint32_t b, uint32_t* result) {
+    uint32_t absA = a;
+
+    if (static_cast<int32_t>(a) < 0) {
+        absA = 0u - a;
+    }
+
+    uint32_t sign = a ^ b;
+
+    if (static_cast<int32_t>(b) < 0) {
+        b = 0u - b;
+    }
+
+    uint32_t aHigh = static_cast<uint32_t>(static_cast<int32_t>(absA) >> 16);
+    uint32_t bHigh = static_cast<uint32_t>(static_cast<int32_t>(b) >> 16);
+    uint32_t low = (b & 0xFFFF) * aHigh;
+    uint32_t high = bHigh * aHigh;
+    uint32_t mid = bHigh * (absA & 0xFFFF) + low;
+
+    if (mid < low) {
+        high += 0x10000;
+    }
+
+    uint32_t productLow = (b & 0xFFFF) * (absA & 0xFFFF) + mid * 0x10000;
+    uint32_t productHigh = static_cast<uint32_t>(productLow < mid * 0x10000) + high + (mid >> 16);
+    result[0] = productLow;
+    result[1] = productHigh;
+
+    if (static_cast<int32_t>(sign) < 0) {
+        result[0] = 0u - productLow;
+        result[1] = static_cast<uint32_t>((0u - productLow) == 0) + ~productHigh;
+    }
+}
+
+// VERIFY: 972aada3 manual
+// OFFSET: 0x00990830
+uint32_t CMapBufferOwner::AllocZero(size_t size, void** out) {
+    uint32_t size32 = static_cast<uint32_t>(size);
+
+    if (static_cast<int32_t>(size32) < 1) {
+        *out = nullptr;
+        return 0;
+    }
+
+    void* data = this->m_alloc(this, size32);
+    *out = data;
+
+    if (!data) {
+        return 0x40;
+    }
+
+    memset(data, 0, size32);
+    return 0;
+}
+
+// VERIFY: a1af53fb manual
+// OFFSET: 0x00990880
+void CMapBufferOwner::Free(void** ptr) {
+    if (ptr && *ptr) {
+        this->m_free(this, *ptr);
+        *ptr = nullptr;
+    }
+}
+
+// VERIFY: 0f51bda1 manual
+// OFFSET: 0x009908B0
+void CMapBufferOwner::Release(CMapBufferOwner** slot, int32_t param) {
+    CMapBufferOwner* owner = *slot;
+
+    if (owner->m_callback) {
+        owner->m_callback(owner);
+    }
+
+    if (param == 0) {
+        owner->m_unk1C->m_free(owner->m_unk1C, owner);
+    }
+
+    *slot = nullptr;
+}
+
+static_assert(sizeof(CMapBufferBlock) >= 0x58, "CMapBufferBlock deve cobrir os 0x58 bytes do binario");
+
+// VERIFY: 923a3c56 manual
+// OFFSET: 0x009908E0
+uint32_t CMapBufferBlock::Create(CMapBufferOwner* owner, CMapBufferBlock** out) {
+    CMapBufferBlock* block = static_cast<CMapBufferBlock*>(owner->m_alloc(owner, sizeof(CMapBufferBlock)));
+
+    if (!block) {
+        return 0x40;
+    }
+
+    memset(block, 0, sizeof(CMapBufferBlock));
+    block->m_owner = owner;
+    *out = block;
+    return 0;
+}
+
+// VERIFY: 95d99b4e manual
+// OFFSET: 0x00990920
+void CMapBufferBlock::ResetState() {
+    this->m_height = 0;
+    this->m_width = 0;
+    this->m_row = 0;
+
+    for (int32_t i = 0; i < 8; i++) {
+        reinterpret_cast<uint32_t*>(this)[0xD + i] = reinterpret_cast<uint32_t*>(this)[5 + i];
+    }
+}
+
+// VERIFY: 7aaecdb5 manual
+// OFFSET: 0x00990A50
+void CMapBufferBlock::UpdatePointers() {
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
+    }
+}
+
+// VERIFY: 9ed2524d manual
+// OFFSET: 0x00990A90
+uint32_t CMapBufferBlock::AllocData() {
+    uint32_t size = this->m_count * 8;
+
+    if (static_cast<int32_t>(size) < 1) {
+        this->m_data4 = nullptr;
+    } else {
+        void* data = this->m_owner->m_alloc(this->m_owner, size);
+        this->m_data4 = data;
+
+        if (!data) {
+            return 0x40;
+        }
+
+        memset(data, 0, size);
+    }
+
+    this->m_initialized = 1;
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
+    }
+
+    return 0;
+}
+
+// VERIFY: 79196d56 manual
+// OFFSET: 0x00990B20
+void CMapBufferBlock::UpdateOffsets() {
+    this->m_workHeight = 0;
+    this->m_workWidth = 0;
+    this->m_deltaRow = 0;
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
+    }
+
+    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_data3));
+}
+
+// VERIFY: 91a7e1ea manual
+// OFFSET: 0x00990B80
+void CMapBufferBlock::Advance() {
+    int16_t oldHeight = this->m_height;
+    int16_t deltaCount = this->m_workWidth;
+
+    this->m_height = this->m_workHeight + oldHeight;
+    this->m_width = static_cast<int16_t>(this->m_width + this->m_workWidth);
+    this->m_row += this->m_deltaRow;
+
+    for (uint32_t i = 0; i < static_cast<uint32_t>(static_cast<int32_t>(deltaCount)); i++) {
+        int16_t* entry = reinterpret_cast<int16_t*>(this->m_work2) + i;
+        *entry = static_cast<int16_t>(*entry + oldHeight);
+    }
+
+    this->m_workHeight = 0;
+    this->m_workWidth = 0;
+    this->m_deltaRow = 0;
+    this->m_work0 = static_cast<uint8_t*>(this->m_data0) + this->m_height * 8;
+    this->m_work1 = static_cast<uint8_t*>(this->m_data1) + this->m_height;
+    this->m_work2 = static_cast<uint8_t*>(this->m_data2) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_work5 = static_cast<uint8_t*>(this->m_data4) + this->m_height * 8;
+    }
+
+    this->m_unk4C = reinterpret_cast<void*>(this->m_row * 0x20 + reinterpret_cast<intptr_t>(this->m_data3));
+}
+
+// VERIFY: 83445cfd manual
+// OFFSET: 0x00990950
+void CMapBufferBlock::Reset() {
+    if (this->m_data0) {
+        this->m_owner->m_free(this->m_owner, this->m_data0);
+        this->m_data0 = nullptr;
+    }
+
+    if (this->m_data1) {
+        this->m_owner->m_free(this->m_owner, this->m_data1);
+        this->m_data1 = nullptr;
+    }
+
+    if (this->m_data2) {
+        this->m_owner->m_free(this->m_owner, this->m_data2);
+        this->m_data2 = nullptr;
+    }
+
+    if (this->m_data4) {
+        this->m_owner->m_free(this->m_owner, this->m_data4);
+        this->m_data4 = nullptr;
+    }
+
+    if (this->m_data3) {
+        this->m_owner->m_free(this->m_owner, this->m_data3);
+        this->m_data3 = nullptr;
+    }
+
+    this->m_count = 0;
+    this->m_unk08 = 0;
+    this->m_unk0C = 0;
+    this->m_width = 0;
+    this->m_height = 0;
+    this->m_row = 0;
+
+    for (int32_t i = 0; i < 8; i++) {
+        reinterpret_cast<uint32_t*>(this)[0xD + i] = reinterpret_cast<uint32_t*>(this)[5 + i];
+    }
+}
+
+// VERIFY: 6bfba83c manual
+// OFFSET: 0x00990A20
+void CMapBufferBlock::Destroy() {
+    CMapBufferOwner* owner = this->m_owner;
+    this->Reset();
+    owner->m_free(owner, this);
+}
+
 // VERIFY: ff49ec1c manual
 // OFFSET: 0x007A3D50
 bool CMap::GetChunkLiquidFacets(CMapChunk* chunk, CWFrustum* frustum, CiRect* rect, CChunkLiquid* liquid, World::FacetData* facets) {
@@ -6432,3 +6765,4 @@ void CMap::UpdateDoodadDefBounds(CMapDoodadDef* doodadDef) {
     doodadDef->ExtendChunkBounds();
     CMap::doodadDefList.LinkToTail(doodadDef);
 }
+

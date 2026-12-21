@@ -1,6 +1,7 @@
 #include "MapChunkLiquid.h"
 #include "WoW/Source/WorldClient/WorldConstants.h"
 #include <cmath>
+#include <cstring>
 #include "Engine/Source/Gx/CGxBuf.h"
 #include "Engine/Source/Gx/CGxDevice/CGxDevice.h"
 #include "Engine/Source/Gx/CGxPool.h"
@@ -523,6 +524,11 @@ void CMapChunkLiquidBuf::Free(CMapChunkLiquidBuf* buf) {
     if (!list) {
         void* mem = SMemAlloc(sizeof(CMapChunkLiquid), __FILE__, __LINE__, 0);
         list = mem ? new (mem) CMapChunkLiquid() : nullptr;
+
+        if (!list) {
+            return;
+        }
+
         list->m_vertexDataSize = buf->m_vertexDataSize;
         list->m_indexDataSize = buf->m_indexDataSize;
         CMapChunkLiquidBuf::s_freeLists.LinkToTail(list);
@@ -645,11 +651,10 @@ bool CChunkLiquid::GetTris(World::TriData* triData, uint8_t* codes, const C2iVec
 
                         if (World::TriData::matrixPoolCount + 1 >= 32) {
                             World::TriData::statusFlags |= 1;
-                            matrix = nullptr;
-                        } else {
-                            matrix = &World::TriData::matrixPool[World::TriData::matrixPoolCount++];
+                            return false;
                         }
 
+                        matrix = &World::TriData::matrixPool[World::TriData::matrixPoolCount++];
                         *matrix = C44Matrix();
                         matrix->d0 = this->m_owner->m_topLeftCoords.x;
                         matrix->d1 = this->m_owner->m_topLeftCoords.y;
@@ -712,7 +717,11 @@ bool CChunkLiquid::GetTris(World::TriData* triData, const CAaBox& box, const CiR
         for (int32_t x = 0; x < size.x + 1; x++) {
             float below = vert->z - box.b.z + 0.019444443f;
             float above = box.t.z - vert->z + 0.019444443f;
-            *code = static_cast<uint8_t>(((reinterpret_cast<uint32_t&>(below) >> 29) & 0x4) | ((reinterpret_cast<uint32_t&>(above) >> 26) & 0x20));
+            uint32_t belowBits;
+            uint32_t aboveBits;
+            memcpy(&belowBits, &below, sizeof(belowBits));
+            memcpy(&aboveBits, &above, sizeof(aboveBits));
+            *code = static_cast<uint8_t>(((belowBits >> 29) & 0x4) | ((aboveBits >> 26) & 0x20));
             vert++;
             code++;
         }

@@ -21,7 +21,7 @@ void ComSat::Network::Address::SetAddress(const char* address) {
     if (colon) {
         if (strlen(address) < 128) {
             char host[128];
-            strcpy(host, address);
+            memcpy(host, address, strlen(address) + 1);
             host[colon - address] = '\0';
             this->m_ip = inet_addr(host);
             this->m_port = htons(static_cast<u_short>(strtol(colon + 1, nullptr, 10)));

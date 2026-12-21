@@ -596,14 +596,9 @@ static size_t ISStrVPrintf(char* dest, size_t maxchars, const char* format, va_l
         return 0;
     }
 
-    if (maxchars == STORM_MAX_STR) {
-        if (g_opt.orderedprintfenabled) {
-            return vsoprintf(dest, format, arglist);
-        }
-
-        return vsprintf(dest, format, arglist);
-    }
-
+    // STORM_MAX_STR (0x7FFFFFFF) tambem passa pelo caminho limitado abaixo:
+    // _vsnprintf/vsnoprintf com esse bound e equivalente na pratica e
+    // elimina o vsprintf ilimitado anterior.
     size_t result;
 
     if (g_opt.orderedprintfenabled) {

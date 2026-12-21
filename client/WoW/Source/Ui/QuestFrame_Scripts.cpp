@@ -603,15 +603,15 @@ static int32_t Script_GetRewardTitle(lua_State* L) {
 
     if (gender == 1) {
         if (strcmp(title->m_name1, "")) {
-            strcpy(format, title->m_name1);
+            SStrCopy(format, title->m_name1, sizeof(format));
         } else {
-            strcpy(format, title->m_name);
+            SStrCopy(format, title->m_name, sizeof(format));
         }
     } else {
         if (strcmp(title->m_name, "")) {
-            strcpy(format, title->m_name);
+            SStrCopy(format, title->m_name, sizeof(format));
         } else {
-            strcpy(format, title->m_name1);
+            SStrCopy(format, title->m_name1, sizeof(format));
         }
     }
 

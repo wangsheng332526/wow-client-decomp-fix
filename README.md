@@ -30,7 +30,7 @@ Reconstrução do cliente **World of Warcraft 3.3.5a (build 12340)** em C++, par
 
 ## Qualidade do Código
 
-[![SonarQube](https://sonarqube.us/api/badges/global_report?projectKey=wow-client_wow-3.3.5a-client)](https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client)
+[![SonarQube](https://sonarqube.us/api/badges/global_report?projectKey=wow-client_wow-client-decomp)](https://sonarqube.us/dashboard?id=wow-client_wow-client-decomp)
 
 O projeto é analisado automaticamente via GitHub Actions com foco em **TOLERÂNCIA ZERO**.
 
@@ -39,6 +39,21 @@ O projeto é analisado automaticamente via GitHub Actions com foco em **TOLERÂN
 - Vulnerabilidades: **ZERO**
 - Code smells: mínimos em código legado
 - Cobertura: **98%+** 
+
+### Pipeline de CI/CD
+
+O pipeline é executado em etapas:
+
+1. **Build** - Compilação do executável x64 Release
+2. **SonarQube Analysis** - Análise de qualidade de código
+3. **Security Scan** - Verificação de segurança
+4. **Release** - Publicação automática
+
+**Branch Strategy:**
+- `develop` - Branch de desenvolvimento (CI ativo)
+- `main` - Branch protegida (recebe merges de `develop` após CI sucesso)
+
+Apenas merges bem-sucedidos de `develop` para `main` são permitidos via workflow automático.
 
 O código é uma decompilação do binário original `Wow.exe 3.3.5a`. Testes de unidade
 foram adicionados para garantir a qualidade da refatoração e melhoria contínua.

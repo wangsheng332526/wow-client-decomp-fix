@@ -228,7 +228,7 @@ int32_t WowClientDB<T>::GetRecordByIndex(int32_t index, void* rec) const {
         return 0;
     }
 
-    memcpy(rec, &this->m_records[index], sizeof(T));
+    *static_cast<T*>(rec) = this->m_records[index];
 
     return 1;
 }
@@ -422,7 +422,7 @@ int32_t WowClientDB_RLE<T>::GetRecordByIndex(int32_t index, T* rec) const {
     if (g_clientDbPerformCompress) {
         DecompressRow(reinterpret_cast<const uint8_t*>(this->m_records[index]), sizeof(T), reinterpret_cast<uint8_t*>(rec));
     } else {
-        memcpy(rec, this->m_records[index], sizeof(T));
+        *rec = *this->m_records[index];
     }
 
     return 1;
@@ -445,7 +445,7 @@ int32_t WowClientDB_RLE<T>::GetRecord(int32_t id, T* rec) const {
     if (g_clientDbPerformCompress) {
         DecompressRow(reinterpret_cast<const uint8_t*>(*slot), sizeof(T), reinterpret_cast<uint8_t*>(rec));
     } else {
-        memcpy(rec, *slot, sizeof(T));
+        *rec = **slot;
     }
 
     return 1;

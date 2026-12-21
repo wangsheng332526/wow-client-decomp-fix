@@ -2308,7 +2308,7 @@ static int32_t JoinChannelFromScript(lua_State* L, int32_t permanent) {
     }
 
     char filtered[128];
-    strcpy(filtered, name);
+    SStrCopy(filtered, name, sizeof(filtered));
 
     if (ProfanityFilter(filtered, false, true)) {
         CGGameUI::DisplayError(ERR_PROFANE_CHAT_NAME);

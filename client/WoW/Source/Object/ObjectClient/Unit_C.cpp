@@ -12091,9 +12091,9 @@ char* CGUnit_C::GetUnitChosenTitle(char* buffer, uint32_t size, int32_t showTitl
     char format[400];
 
     if (sex == 1) {
-        strcpy(format, strcmp(title->m_name1, "") ? title->m_name1 : title->m_name);
+        SStrCopy(format, strcmp(title->m_name1, "") ? title->m_name1 : title->m_name, sizeof(format));
     } else {
-        strcpy(format, strcmp(title->m_name, "") ? title->m_name : title->m_name1);
+        SStrCopy(format, strcmp(title->m_name, "") ? title->m_name : title->m_name1, sizeof(format));
     }
 
     SStrPrintf(buffer, size, format, this->GetUnitName(nullptr, 1));

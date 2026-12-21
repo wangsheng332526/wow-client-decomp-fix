@@ -397,7 +397,10 @@ void CGxDeviceOpenGl::DsSet(EDeviceState state, uint32_t value, int32_t force) {
             break;
 
         case Ds_PolygonOffset:
-            glPolygonOffset(-4.0f, reinterpret_cast<float&>(value) * 65536.0f * -1.0f);
+            {
+                float valueFloat = static_cast<float>(value);
+                glPolygonOffset(-4.0f, valueFloat * 65536.0f * -1.0f);
+            }
             break;
 
         case Ds_Blend:
@@ -4789,12 +4792,16 @@ void CGxDeviceOpenGl::IVertexShaderPatch(CGxShader* shader) {
                 }
 
                 if (reg == 31 && last == 93) {
-                    int32_t written = sprintf(start, "PARAM c%u[%u]={program.env[%u..%u]}", 31, size - 31, 31, size - 1);
-                    char* tail = start + written;
-                    *tail = ';';
-                    tail++;
+                    int32_t written = snprintf(start, end - start, "PARAM c%u[%u]={program.env[%u..%u]};\n", 31, size - 31, 31, size - 1);
 
-                    if (*tail != '\n') {
+                    if (written < 0 || static_cast<size_t>(written) >= static_cast<size_t>(end - start)) {
+                        continue;
+                    }
+
+                    start += written;
+
+                    if (*(start - 1) != '\n') {
+                        char* tail = start;
                         do {
                             *tail++ = ' ';
                         } while (*tail != '\n');

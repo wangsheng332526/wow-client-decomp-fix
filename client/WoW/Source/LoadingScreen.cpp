@@ -472,18 +472,19 @@ static bool LoadSimpleBackgroundTexture() {
             s_simpleBackgroundTexture = nullptr;
 
             if (CoordinateGetAspectRatio() >= s_normalAspect + 0.001f && screenRec->m_hasWideScreen) {
-                char* path = static_cast<char*>(alloca(strlen(screenRec->m_fileName) + 32));
+                size_t pathSize = strlen(screenRec->m_fileName) + 32;
+                char* path = static_cast<char*>(alloca(pathSize));
                 const char* extension = strchr(screenRec->m_fileName, '.');
-                strcpy(path, screenRec->m_fileName);
+                memcpy(path, screenRec->m_fileName, strlen(screenRec->m_fileName) + 1);
 
                 if (extension) {
                     path[extension - screenRec->m_fileName] = '\0';
                 }
 
-                strcat(path, "Wide");
+                snprintf(path + strlen(path), pathSize - strlen(path), "%s", "Wide");
 
                 if (extension) {
-                    strcat(path, extension);
+                    snprintf(path + strlen(path), pathSize - strlen(path), "%s", extension);
                 }
 
                 if (SFile::FileExistsInArchives(path)) {

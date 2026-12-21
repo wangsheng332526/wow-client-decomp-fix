@@ -39,6 +39,7 @@ class CDataStore {
     CDataStore& Get(uint64_t& val);
     CDataStore& Get(float& val);
     uint8_t GetByte();
+    uint32_t GetUInt32();
     CDataStore& GetInt8(uint32_t& val);
     CDataStore& GetArray(uint8_t* pval, uint32_t count);
     CDataStore& GetArray(uint32_t* pval, uint32_t count);

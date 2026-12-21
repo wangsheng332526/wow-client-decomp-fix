@@ -444,26 +444,20 @@ void CGCalendarEvent::SelectInvite(uint32_t index) {
     }
 }
 
-// VERIFY: 23acd6ad auto
-// OFFSET: 0x005F1B10
-static void InviteNameCacheCallback(int32_t id, const WOWGUID& guid, void* param, bool success) {
-    CGCalendarEvent* event = static_cast<CGCalendarEvent*>(param);
+// VERIFY: manual (nome inferido: finaliza a resolucao dos nomes pendentes)
+// OFFSET: 0x005F1A40
+void CGCalendarEvent::ResolvePendingNames() {
+    if (this->m_pendingNames) {
+        this->m_pendingNames--;
+    }
 
-    if (!event) {
+    if (this->m_pendingNames) {
         return;
     }
 
-    if (event->m_pendingNames) {
-        event->m_pendingNames--;
-    }
+    this->SortInvites(this->m_sortType, false);
 
-    if (event->m_pendingNames) {
-        return;
-    }
-
-    event->SortInvites(event->m_sortType, false);
-
-    switch (event->m_signalType) {
+    switch (this->m_signalType) {
         case 0:
             FrameScript_SignalEvent(SCRIPT_EVENT_CALENDAR_UPDATE_INVITE_LIST, nullptr);
             break;
@@ -481,9 +475,19 @@ static void InviteNameCacheCallback(int32_t id, const WOWGUID& guid, void* param
             break;
 
         case 4:
-            FrameScript_SignalEvent(SCRIPT_EVENT_CALENDAR_OPEN_EVENT, "%s", CGCalendar::GetCalendarTypeString(event->m_flags));
+            FrameScript_SignalEvent(SCRIPT_EVENT_CALENDAR_OPEN_EVENT, "%s", CGCalendar::GetCalendarTypeString(this->m_flags));
             break;
     }
+}
+
+// VERIFY: 23acd6ad auto
+// OFFSET: 0x005F1B10
+static void InviteNameCacheCallback(int32_t id, const WOWGUID& guid, void* param, bool success) {
+    if (!success) {
+        return;
+    }
+
+    static_cast<CGCalendarEvent*>(param)->ResolvePendingNames();
 }
 
 // VERIFY: ee9836e6 manual

@@ -360,7 +360,9 @@ uint32_t CBitInput::InputBits(uint32_t count, uint32_t mask) {
 // INLINED
 uint32_t CBitInput::PeekBits(uint32_t count, uint32_t mask) {
     if (this->m_rackbits <= count) {
-        this->m_rack |= *reinterpret_cast<const uint16_t*>(this->m_currsource) << this->m_rackbits;
+        uint16_t bits16;
+        memcpy(&bits16, this->m_currsource, sizeof(bits16));
+        this->m_rack |= bits16 << this->m_rackbits;
         this->m_rackbits += 16;
         this->m_currsource = reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(this->m_currsource) + 2);
     }

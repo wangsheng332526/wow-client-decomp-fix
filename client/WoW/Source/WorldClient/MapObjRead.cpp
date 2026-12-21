@@ -333,7 +333,8 @@ void CMapObjGroup::CreateOptionalDataPointers(SIffChunk* dataChunk) {
         this->m_liquidTiles.y = header[3];
         this->m_liquidCorner = *reinterpret_cast<C3Vector*>(&header[4]);
 
-        uint16_t materialId = *reinterpret_cast<uint16_t*>(&header[7]);
+        uint16_t materialId;
+        memcpy(&materialId, &header[7], sizeof(materialId));
         uint8_t* data = reinterpret_cast<uint8_t*>(&header[7]) + 2;
         this->m_liquidVertexList = reinterpret_cast<SMOLiquidVert*>(data);
         data += 8 * this->m_liquidVerts.x * this->m_liquidVerts.y;
@@ -358,8 +359,8 @@ void CMapObjGroup::CreateOptionalDataPointers(SIffChunk* dataChunk) {
 
         if (CMap::s_enableTriangleStrips) {
             for (uint32_t i = 0; i < static_cast<uint32_t>(this->m_batchListCount); i++) {
-                this->m_batchList[i].m_indexStart = *reinterpret_cast<uint32_t*>(&this->m_stripBatches[8 * i]);
-                this->m_batchList[i].m_indexCount = *reinterpret_cast<uint16_t*>(&this->m_stripBatches[8 * i + 4]);
+                memcpy(&this->m_batchList[i].m_indexStart, &this->m_stripBatches[8 * i], sizeof(uint32_t));
+                memcpy(&this->m_batchList[i].m_indexCount, &this->m_stripBatches[8 * i + 4], sizeof(uint16_t));
             }
         }
     }
@@ -408,6 +409,22 @@ void CMapObjGroup::CreateDataPointers(SIffChunk* dataChunk) {
     this->CreateOptionalDataPointers(reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size));
 }
 
+// VERIFY: e4523402 manual
+// OFFSET: 0x007D7EB0
+void CMapObj::PostloadGroups() {
+    this->Load();
+    this->CreateMaterials();
+    this->m_argbColor = *reinterpret_cast<CImVector*>(&this->m_header->m_ambColor);
+    this->m_bbox = this->m_header->m_boundingBox;
+    this->m_mapObjGroupCount = this->m_groupInfoCount;
+
+    for (uint32_t i = 0; i < static_cast<uint32_t>(this->m_groupInfoCount); i++) {
+        this->m_mapObjGroupArray[i] = CMap::AllocMapObjGroup();
+    }
+
+    this->m_isGroupLoaded = 1;
+}
+
 // VERIFY: aea1ef5e manual
 // OFFSET: 0x007D8050
 void CMapObj::PostloadCallback(void* arg) {
@@ -416,17 +433,7 @@ void CMapObj::PostloadCallback(void* arg) {
     AsyncFileReadDestroyObject(mapObj->m_asyncObject);
     mapObj->m_asyncObject = nullptr;
     mapObj->m_asyncLoadLink.Unlink();
-    mapObj->Load();
-    mapObj->CreateMaterials();
-    mapObj->m_argbColor = *reinterpret_cast<CImVector*>(&mapObj->m_header->m_ambColor);
-    mapObj->m_bbox = mapObj->m_header->m_boundingBox;
-    mapObj->m_mapObjGroupCount = mapObj->m_groupInfoCount;
-
-    for (uint32_t i = 0; i < static_cast<uint32_t>(mapObj->m_groupInfoCount); i++) {
-        mapObj->m_mapObjGroupArray[i] = CMap::AllocMapObjGroup();
-    }
-
-    mapObj->m_isGroupLoaded = 1;
+    mapObj->PostloadGroups();
 }
 
 // VERIFY: 737e6a62 manual
@@ -608,9 +615,13 @@ void CMapObj::ReadGroup(uint32_t index, bool preLoad) {
     CMapObjGroup* group = this->m_mapObjGroupArray[index];
 
     char fileName[256];
-    strcpy(fileName, this->m_wmoName);
-    SStrPrintf(strrchr(fileName, '.'), sizeof(fileName), "_%03d", index);
-    strcat(fileName, ".wmo");
+    SStrCopy(fileName, this->m_wmoName, sizeof(fileName));
+
+    if (char* dot = strrchr(fileName, '.')) {
+        SStrPrintf(dot, sizeof(fileName) - (dot - fileName), "_%03d", index);
+    }
+
+    snprintf(fileName + SStrLen(fileName), sizeof(fileName) - SStrLen(fileName), "%s", ".wmo");
 
     SFileImpl* file = nullptr;
     CMap::SafeOpen(fileName, &file);

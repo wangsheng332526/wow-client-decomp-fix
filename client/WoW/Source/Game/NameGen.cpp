@@ -7,6 +7,18 @@
 #include "WoW/Source/DB/DBClient/DBClient.h"
 #include "WoW/Source/DB/Rec/NameGenRec.h"
 
+// VERIFY: manual
+// OFFSET: 0x004E6700
+CNameGen::CNameGen() {
+    this->m_names.m_alloc = 0;
+    this->m_names.m_count = 0;
+    this->m_names.m_data = nullptr;
+    this->m_dictionary.m_alloc = 0;
+    this->m_dictionary.m_count = 0;
+    this->m_dictionary.m_data = nullptr;
+    this->m_dictionary.m_chunk = 0;
+}
+
 // VERIFY: 671b4278 auto
 // OFFSET: 0x004E6360
 static int32_t QSortDictionary(const void* l, const void* r) {

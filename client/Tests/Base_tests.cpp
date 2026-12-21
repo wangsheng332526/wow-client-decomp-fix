@@ -257,7 +257,7 @@ TEST(BaseTest, InstanceIdTable_Size) {
 
 TEST(BaseTest, InstanceIdTable_MaxId) {
     uint32_t maxId = 0xFFFFFFFu;
-    EXPECT_EQ(maxId, 16777215u);
+    EXPECT_EQ(maxId, 268435455u); // 0xFFFFFFF
 }
 
 TEST(BaseTest, InstanceIdTable_InvalidId) {

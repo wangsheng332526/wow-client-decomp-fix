@@ -285,13 +285,13 @@ static uint32_t GetWowLangVersion(const char* locale) {
     SArchive* archive = nullptr;
 
     if (SStrCmp(locale, s_localeCode, STORM_MAX_STR)) {
-        sprintf(path, "Data/%s/patch-%s-2.MPQ", locale, locale);
+        snprintf(path, sizeof(path), "Data/%s/patch-%s-2.MPQ", locale, locale);
 
         if (!OsFileExists(path)) {
-            sprintf(path, "Data/%s/patch-%s.MPQ", locale, locale);
+            snprintf(path, sizeof(path), "Data/%s/patch-%s.MPQ", locale, locale);
 
             if (!OsFileExists(path)) {
-                sprintf(path, "Data/%s/locale-%s.MPQ", locale, locale);
+                snprintf(path, sizeof(path), "Data/%s/locale-%s.MPQ", locale, locale);
             }
         }
 
@@ -300,7 +300,7 @@ static uint32_t GetWowLangVersion(const char* locale) {
         }
     }
 
-    sprintf(fileName, "component.wow-%s.txt", locale);
+    snprintf(fileName, sizeof(fileName), "component.wow-%s.txt", locale);
 
     void* data;
     uint32_t size;
@@ -313,7 +313,7 @@ static uint32_t GetWowLangVersion(const char* locale) {
         return GAME_BUILD;
     }
 
-    sprintf(componentName, "wow-%s", locale);
+    snprintf(componentName, sizeof(componentName), "wow-%s", locale);
     GetComponentVersion(componentName, version, static_cast<const char*>(data), size);
     SMemFree(data, __FILE__, __LINE__, 0);
 
@@ -515,7 +515,7 @@ uint32_t BattlenetApplication::Connect(const Battlenet::IP4::AddressPort& addres
         this->m_wowConnection->SetType(WOWC_TYPE_STREAM);
     }
 
-    sprintf(buffer, "%d.%d.%d.%d:%d", address.m_address[0], address.m_address[1], address.m_address[2], address.m_address[3], address.m_port[1] + (address.m_port[0] << 8));
+    snprintf(buffer, sizeof(buffer), "%d.%d.%d.%d:%d", address.m_address[0], address.m_address[1], address.m_address[2], address.m_address[3], address.m_port[1] + (address.m_port[0] << 8));
     BattlenetLogin::LogConnectionStatus("Connecting to %s", buffer);
     this->m_wowConnection->Connect(buffer, 5000);
 

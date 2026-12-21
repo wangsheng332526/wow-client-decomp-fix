@@ -64,6 +64,27 @@ CGxShader* WaterRipple::s_psWaterRipples;
 CWaterRipple::CWaterRipple() {
 }
 
+// VERIFY: manual
+// OFFSET: 0x0079D220
+CWaterRipple::CWaterRipple(const CWaterRipple& source)
+    : m_position(source.m_position),
+      m_rotation(source.m_rotation),
+      m_size(source.m_size),
+      m_growth(source.m_growth),
+      m_alpha(source.m_alpha),
+      m_maxAlpha(source.m_maxAlpha),
+      m_fadeIn(source.m_fadeIn),
+      m_fadeOut(source.m_fadeOut),
+      m_endTime(source.m_endTime),
+      m_type(source.m_type) {
+    this->m_link.m_prevLink = nullptr;
+    this->m_link.m_next = nullptr;
+    this->m_bucketLink.m_prevLink = nullptr;
+    this->m_bucketLink.m_next = nullptr;
+    this->m_verts.Set(source.m_verts.m_count, source.m_verts.m_data);
+    this->m_verts.m_chunk = source.m_verts.m_chunk;
+}
+
 // VERIFY: 7160b523 manual
 // OFFSET: 0x0079C110
 CWaterRipple::~CWaterRipple() {

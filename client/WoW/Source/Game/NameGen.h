@@ -16,6 +16,7 @@ class CNameGen {
     /* 000C */ TSGrowableArray<DictionaryRecord> m_dictionary;
     /* 001C */ int32_t m_dictionaryCount;
 
+    CNameGen();
     void ClearDictionary();
     void CreateDictionary();
     void GenerateName(char* buffer, uint32_t size);

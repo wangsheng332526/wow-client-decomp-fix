@@ -203,6 +203,12 @@ int32_t SI2::HandleWaterSounds(const void* data, void* param) {
     return 1;
 }
 
+// VERIFY: manual (nome inferido: par de WaterShutdown)
+// OFFSET: 0x004D2740
+void SI2::WaterInitialize() {
+    EventRegister(EVENT_ID_IDLE, SI2::HandleWaterSounds);
+}
+
 // VERIFY: cf194119 auto
 // OFFSET: 0x004D2750
 void SI2::WaterShutdown() {

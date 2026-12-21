@@ -22,6 +22,7 @@ class CObjectHeapList {
     /* 0084 */ uint8_t m_freeEmptyHeaps;
 
     CObjectHeapList();
+    CObjectHeapList(const CObjectHeapList& source);
     uint32_t BlocksAllocated();
     void Delete(uint32_t index);
     void FreeEmptyHeaps();

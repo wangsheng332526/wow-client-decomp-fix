@@ -5789,13 +5789,13 @@ static int32_t AddItemSpellTriggerLines(CGTooltip* tooltip, const ItemStats_C* s
 
     for (int32_t i = 0; i < 5; i++) {
         if (stream) {
-            sprintf(buffer, "\t\t\t<spelldesc_%d>", i);
+            snprintf(buffer, sizeof(buffer), "\t\t\t<spelldesc_%d>", i);
             fputs(buffer, stream);
         }
 
         if (static_cast<int32_t>(stats->m_spellId[i]) <= 0) {
             if (stream) {
-                sprintf(buffer, "</spelldesc_%d>\n", i);
+                snprintf(buffer, sizeof(buffer), "</spelldesc_%d>\n", i);
                 fputs(buffer, stream);
             }
 
@@ -5806,7 +5806,7 @@ static int32_t AddItemSpellTriggerLines(CGTooltip* tooltip, const ItemStats_C* s
 
         if (!g_spellDB.GetRecord(stats->m_spellId[i], &spell)) {
             if (stream) {
-                sprintf(buffer, "</spelldesc_%d>\n", i);
+                snprintf(buffer, sizeof(buffer), "</spelldesc_%d>\n", i);
                 fputs(buffer, stream);
             }
 
@@ -5817,7 +5817,7 @@ static int32_t AddItemSpellTriggerLines(CGTooltip* tooltip, const ItemStats_C* s
 
         if (!format[0] && stats->m_spellTrigger[i] != 6) {
             if (stream) {
-                sprintf(buffer, "</spelldesc_%d>\n", i);
+                snprintf(buffer, sizeof(buffer), "</spelldesc_%d>\n", i);
                 fputs(buffer, stream);
             }
 
@@ -5975,7 +5975,7 @@ static int32_t AddItemSpellTriggerLines(CGTooltip* tooltip, const ItemStats_C* s
         }
 
         if (stream) {
-            sprintf(buffer, "</spelldesc_%d>\n", i);
+            snprintf(buffer, sizeof(buffer), "</spelldesc_%d>\n", i);
             fputs(buffer, stream);
         }
     }
@@ -6062,7 +6062,7 @@ static void AddItemSetLines(CGTooltip* tooltip, const ItemSetRec* set, CGPlayer_
         uint8_t index = order[i];
 
         if (stream) {
-            sprintf(buffer, "\t\t\t<setspelldesc_%d>", i);
+            snprintf(buffer, sizeof(buffer), "\t\t\t<setspelldesc_%d>", i);
             fputs(buffer, stream);
         }
 
@@ -6088,7 +6088,7 @@ static void AddItemSetLines(CGTooltip* tooltip, const ItemSetRec* set, CGPlayer_
         }
 
         if (stream) {
-            sprintf(buffer, "</setspelldesc_%d>\n", i);
+            snprintf(buffer, sizeof(buffer), "</setspelldesc_%d>\n", i);
             fputs(buffer, stream);
         }
     }
@@ -6602,7 +6602,7 @@ int32_t CGTooltip::SetItem(int32_t itemId, const WOWGUID* requester, const WOWGU
     } else if (stream) {
         for (int32_t i = 0; i < 8; i++) {
             char buffer[260];
-            sprintf(buffer, "\t\t\t<setspelldesc_%d></setspelldesc_%d>\n", i, i);
+            snprintf(buffer, sizeof(buffer), "\t\t\t<setspelldesc_%d></setspelldesc_%d>\n", i, i);
             fputs(buffer, stream);
         }
     }

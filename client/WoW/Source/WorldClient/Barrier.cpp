@@ -41,6 +41,11 @@ CGxVertexPCT0T1::CGxVertexPCT0T1() {
     this->m_t1y = 0.0f;
 }
 
+// VERIFY: c5e737b6 manual
+// OFFSET: 0x00792300
+CBarrier::~CBarrier() {
+}
+
 // VERIFY: a0dbf924 manual
 // OFFSET: 0x00792360
 void CBarrier::AddBarrierConvexPoly(C3Vector* verts, uint32_t count, float radius, C44Matrix* mat, int32_t flip, int32_t oneSided) {

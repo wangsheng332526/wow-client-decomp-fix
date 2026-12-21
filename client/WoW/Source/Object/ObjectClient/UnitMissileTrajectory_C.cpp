@@ -23,6 +23,7 @@
 #include "WoW/Source/ObjectMgrClient/ObjectMgrClient.h"
 #include <malloc.h>
 #include <cmath>
+#include <cstring>
 #include "Engine/Source/Gx/Gx.h"
 #include "Engine/Source/Gx/CGxMatrixStack.h"
 #include "Engine/Source/Tempest/CAaBox.h"
@@ -167,6 +168,11 @@ CMissileCollision* CMissileCollisionHeap::New() {
     }
 
     CMissileCollision* collision = memory ? new (memory) CMissileCollision() : nullptr;
+
+    if (!collision) {
+        return nullptr;
+    }
+
     collision->m_memHandle = memHandle;
 
     return collision;
@@ -1046,6 +1052,13 @@ int32_t CMissileCollision::Init(const C3Vector* start, const C3Vector* end, floa
     return i;
 }
 
+// Bits de float aleatorio em [1,2): via memcpy (reinterpret_cast viola strict aliasing).
+static float Uint32ToFloat(uint32_t bits) {
+    float value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
 // VERIFY: f8937da0 manual
 // OFFSET: 0x006FCD60
 int32_t CGUnit_C::ComputeMissileTrajectory(const SpellRec* spell, float* pitch, float* speed, C3Vector* launch, C3Vector* impact, float* time, C3Vector* points, uint32_t* count, int32_t preview) {
@@ -1100,23 +1113,23 @@ int32_t CGUnit_C::ComputeMissileTrajectory(const SpellRec* spell, float* pitch, 
     } else {
         *pitch = *pitch + missile->m_randomizePitchMin;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        *pitch = (missile->m_randomizePitchMax - missile->m_randomizePitchMin) * (*reinterpret_cast<float*>(&bits) - 1.0f) + *pitch;
+        *pitch = (missile->m_randomizePitchMax - missile->m_randomizePitchMin) * (Uint32ToFloat(bits) - 1.0f) + *pitch;
         *speed = missile->m_randomizeSpeedMin + *speed;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        *speed = (missile->m_randomizeSpeedMax - missile->m_randomizeSpeedMin) * (*reinterpret_cast<float*>(&bits) - 1.0f) + *speed;
+        *speed = (missile->m_randomizeSpeedMax - missile->m_randomizeSpeedMin) * (Uint32ToFloat(bits) - 1.0f) + *speed;
         float base = missile->m_randomizeFacingMin + facing;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        yaw = (missile->m_randomizeFacingMax - missile->m_randomizeFacingMin) * (*reinterpret_cast<float*>(&bits) - 1.0f) + base;
+        yaw = (missile->m_randomizeFacingMax - missile->m_randomizeFacingMin) * (Uint32ToFloat(bits) - 1.0f) + base;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        *pitch = (*reinterpret_cast<float*>(&bits) - 1.0f) * 0.02f + *pitch - 0.0099999998f;
+        *pitch = (Uint32ToFloat(bits) - 1.0f) * 0.02f + *pitch - 0.0099999998f;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        *speed = (*reinterpret_cast<float*>(&bits) - 1.0f) * 0.02f + *speed - 0.0099999998f;
+        *speed = (Uint32ToFloat(bits) - 1.0f) * 0.02f + *speed - 0.0099999998f;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        launch->x = (*reinterpret_cast<float*>(&bits) - 1.0f) * 0.2f + launch->x - 0.1f;
+        launch->x = (Uint32ToFloat(bits) - 1.0f) * 0.2f + launch->x - 0.1f;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        launch->y = (*reinterpret_cast<float*>(&bits) - 1.0f) * 0.2f + launch->y - 0.1f;
+        launch->y = (Uint32ToFloat(bits) - 1.0f) * 0.2f + launch->y - 0.1f;
         bits = (CRandom::uint32_(g_rndSeed) & 0x7FFFFF) | 0x3F800000;
-        launch->z = (*reinterpret_cast<float*>(&bits) - 1.0f) * 0.02f + launch->z - 0.0099999998f;
+        launch->z = (Uint32ToFloat(bits) - 1.0f) * 0.02f + launch->z - 0.0099999998f;
     }
 
     float cosPitch = cos(*pitch);

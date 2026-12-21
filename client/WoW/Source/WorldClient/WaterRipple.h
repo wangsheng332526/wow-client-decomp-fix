@@ -25,6 +25,7 @@ class CWaterRipple {
     /* 0040 */ TSGrowableArray<C3Vector> m_verts;
 
     CWaterRipple();
+    CWaterRipple(const CWaterRipple& source);
     ~CWaterRipple();
 
     void InitRipple(const C3Vector& pos, float rotation, float size, float alpha, float duration, float growth, int32_t type);

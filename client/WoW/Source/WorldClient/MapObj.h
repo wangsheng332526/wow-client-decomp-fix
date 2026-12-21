@@ -85,6 +85,7 @@ class CMapObj : public CMapObjIndex, public TSHashObject<CMapObj, HASHKEY_NONE> 
     static void PrepareUpdate();
     static CMapObj* Create(char* fileName);
     static void PostloadCallback(void* arg);
+    void PostloadGroups();
     static void __stdcall RenderGroupCollidableFaces(CMapObjGroup* mapObjGroup);
     static void AsyncFailedCallback(CAsyncObject* object);
     static void ProcessAsyncLoadQueue();

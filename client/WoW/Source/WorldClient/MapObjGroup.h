@@ -335,6 +335,7 @@ class VBBList {
     /* 001C */ TSExplicitList<VBBList_Block, offsetof(VBBList_Block, m_link)> unk_001C;
 
     void Destroy();
+    ~VBBList();
     VBBList_Block* AllocBlock();
     void AllocVBB(VBBList_Block** a1, uint32_t itemSize, uint32_t itemCount);
     void FreeVBB(VBBList_Block* block);

@@ -247,6 +247,7 @@ class SI2 {
     static void VoiceChat_StopPlayingLoopbackSound();
     static void VoiceChat_StopRecordingLoopbackSound();
     static void WaterShutdown();
+    static void WaterInitialize();
     static int32_t ZoneMusicDelayElapsed(int32_t type);
     static void ZoneMusicFinished(SESound* sound, void* param);
     static int32_t ZoneSoundsUpdate(const void* data, void* param);

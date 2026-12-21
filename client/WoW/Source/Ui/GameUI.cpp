@@ -1399,7 +1399,7 @@ int32_t CGGameUI::CanResetInstance() {
         }
     }
 
-    if (!g_mapDB.GetRecord(CGGameUI::m_iMapID) || (map->m_instanceType != 1 && map->m_instanceType != 2)) {
+    if (!g_mapDB.GetRecord(CGGameUI::m_iMapID) || !map || (map->m_instanceType != 1 && map->m_instanceType != 2)) {
         return 0;
     }
 
@@ -7990,6 +7990,7 @@ static void PlayMovie() {
 
     if (!file) {
         CGGameUI::StopMovie();
+        return;
     }
 
     char path[1024];

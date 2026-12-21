@@ -304,7 +304,7 @@ bool CWorldParam::FootstepBiasCallback(CVar* var, const char* oldValue, const ch
     }
 
     char buffer[256];
-    sprintf(buffer, "Footstep bias set to %f", bias);
+    snprintf(buffer, sizeof(buffer), "Footstep bias set to %f", bias);
     ConsoleWrite(buffer, DEFAULT_COLOR);
 
     return true;
@@ -343,7 +343,7 @@ bool CWorldParam::TerrainAlphaBitDepthCallback(CVar* var, const char* oldValue, 
 
     if (depth == 4 || depth == 8) {
         char buffer[256];
-        sprintf(buffer, "Alpha map bit depth set to %dbit on restart.", depth);
+        snprintf(buffer, sizeof(buffer), "Alpha map bit depth set to %dbit on restart.", depth);
         ConsoleWrite(buffer, DEFAULT_COLOR);
 
         return true;
@@ -361,7 +361,7 @@ bool CWorldParam::GroundEffectDensityCallback(CVar* var, const char* oldValue, c
 
     if (density < 16 || density > 256) {
         char buffer[256];
-        sprintf(buffer, "Ground effect density must be in range %d to %d.", 16, 256);
+        snprintf(buffer, sizeof(buffer), "Ground effect density must be in range %d to %d.", 16, 256);
         ConsoleWriteA(buffer, DEFAULT_COLOR);
 
         return false;
@@ -379,7 +379,7 @@ bool CWorldParam::GroundEffectDistCallback(CVar* var, const char* oldValue, cons
 
     if (dist < 0.0f || dist > 140.0f) {
         char buffer[256];
-        sprintf(buffer, "Ground effect distance must be in range %0f to %0f.", 0.0, 140.0);
+        snprintf(buffer, sizeof(buffer), "Ground effect distance must be in range %0f to %0f.", 0.0, 140.0);
         ConsoleWriteA(buffer, DEFAULT_COLOR);
 
         return false;
@@ -608,7 +608,7 @@ bool CWorldParam::GxTextureCacheSizeCallback(CVar* var, const char* oldValue, co
         g_theGxDevicePtr->TexSetCacheSize(size << 20);
 
         char buffer[256];
-        sprintf(buffer, "Texture cache size set to %dMB.", size);
+        snprintf(buffer, sizeof(buffer), "Texture cache size set to %dMB.", size);
         ConsoleWrite(buffer, DEFAULT_COLOR);
     } else {
         World::s_texCacheOverride = 0;

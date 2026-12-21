@@ -321,6 +321,7 @@ namespace FMOD
 
 
         SystemI();
+        ~SystemI();
 
         FMOD_RESULT       release                ();
                                                  

@@ -1,0 +1,52 @@
+{
+  // Tarefas de build/teste do wow-client-decomp.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "configure-x64",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["-S", "client", "-B", "${workspaceFolder}/build/x64-check", "-G", "Visual Studio 17 2022", "-A", "x64"],
+      "problemMatcher": []
+    },
+    {
+      "label": "build-wowclient-x64",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "${workspaceFolder}/build/x64-check", "--config", "Release", "--target", "WowClient", "--parallel"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$msCompile"]
+    },
+    {
+      "label": "build-wowclient-win32",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "${workspaceFolder}/build/win32-check", "--config", "Release", "--target", "WowClient", "--parallel"],
+      "group": "build",
+      "problemMatcher": ["$msCompile"]
+    },
+    {
+      "label": "configure-coverage",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["-S", "client", "-B", "${workspaceFolder}/build/sonar-repro", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Coverage", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON", "-DENABLE_TESTS=ON"],
+      "problemMatcher": []
+    },
+    {
+      "label": "build-tests",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "${workspaceFolder}/build/sonar-repro", "--parallel"],
+      "group": "build",
+      "problemMatcher": ["$msCompile"]
+    },
+    {
+      "label": "run-tests",
+      "type": "shell",
+      "command": "ctest",
+      "args": ["--test-dir", "${workspaceFolder}/build/sonar-repro", "-C", "Coverage", "--output-on-failure"],
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

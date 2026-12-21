@@ -468,6 +468,28 @@ void UnitCombatClientInitialize() {
     s_combatTextActiveUnit = WOWGUID{ 0 };
 }
 
+// VERIFY: manual (corpo identico a segunda metade de UnitCombatClientInitialize; nome inferido)
+// OFFSET: 0x007538A0
+void UnitCombatClientReset() {
+    s_entries.Clear();
+    s_freeEntries.Clear();
+    s_pendingEntries = nullptr;
+    s_currentEntry = nullptr;
+    s_filters.Clear();
+    s_pendingData.Clear();
+    s_freePendingData.Clear();
+    s_invalidatedNames.Clear();
+    s_startTime = static_cast<uint32_t>(time(nullptr));
+    s_startTimeMs = FrameTime::s_curTimeMs;
+    ClientServices::SetMessageHandler(SMSG_SPELL_PERIODIC_AURA_LOG, Packet_SMSG_PERIODICAURALOG, nullptr);
+    ClientServices::SetMessageHandler(SMSG_ENCHANTMENT_LOG, Packet_SMSG_ENCHANTMENTLOG, nullptr);
+    ClientServices::SetMessageHandler(SMSG_PARTY_KILL_LOG, Packet_SMSG_PARTYKILLLOG, nullptr);
+    ClientServices::SetMessageHandler(SMSG_PROC_RESIST, Packet_SMSG_PROCRESIST, nullptr);
+    ClientServices::SetMessageHandler(SMSG_DISPEL_FAILED, Packet_SMSG_DISPEL_FAILED, nullptr);
+    ClientServices::SetMessageHandler(SMSG_DESTRUCTIBLE_BUILDING_DAMAGE, Packet_SMSG_DESTRUCTIBLE_BUILDING_DAMAGE, nullptr);
+    s_combatTextActiveUnit = WOWGUID{ 0 };
+}
+
 // VERIFY: 0526cc02 manual
 // OFFSET: 0x00750270
 void CombatLogEntry::CancelPendingCallbacks() {

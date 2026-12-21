@@ -1,0 +1,79 @@
+{
+  // C/C++ Properties for wow-client-decomp project
+  // Used by IntelliSense and debugging
+  
+  "configurations": [
+    {
+      "name": "Win64-x64",
+      "includePath": [
+        "${workspaceFolder}/client/**",
+        "${workspaceFolder}/client/WoW/Source/**",
+        "${workspaceFolder}/client/Engine/Source/**",
+        "${workspaceFolder}/client/ThirdParty/**",
+        "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\include",
+        "${env:ProgramFiles}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\include"
+      ],
+      "defines": [
+        "WIN32",
+        "_WINDOWS",
+        "NOMINMAX",
+        "WIN32_LEAN_AND_MEAN",
+        "_CRT_SECURE_NO_WARNINGS",
+        "WOWDECOMP_ARCH_64=1"
+      ],
+      "compilerPath": "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\bin\\Hostx64\\x64\\cl.exe",
+      "cStandard": "c11",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "windows-x64",
+      "configurationProvider": "ms-vscode.cmake-tools"
+    },
+    {
+      "name": "Win32-x86",
+      "includePath": [
+        "${workspaceFolder}/client/**",
+        "${workspaceFolder}/client/WoW/Source/**",
+        "${workspaceFolder}/client/Engine/Source/**",
+        "${workspaceFolder}/client/ThirdParty/**",
+        "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\include",
+        "${env:ProgramFiles}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\include"
+      ],
+      "defines": [
+        "WIN32",
+        "_WINDOWS",
+        "NOMINMAX",
+        "WIN32_LEAN_AND_MEAN",
+        "_CRT_SECURE_NO_WARNINGS",
+        "_USE_32BIT_TIME_T"
+      ],
+      "compilerPath": "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\bin\\Hostx64\\x86\\cl.exe",
+      "cStandard": "c11",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "windows-x86",
+      "configurationProvider": "ms-vscode.cmake-tools"
+    },
+    {
+      "name": "Coverage",
+      "includePath": [
+        "${workspaceFolder}/client/**",
+        "${workspaceFolder}/client/WoW/Source/**",
+        "${workspaceFolder}/client/Engine/Source/**",
+        "${workspaceFolder}/client/ThirdParty/**",
+        "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\include",
+        "${env:ProgramFiles}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\include"
+      ],
+      "defines": [
+        "WIN32",
+        "_WINDOWS",
+        "NOMINMAX",
+        "WIN32_LEAN_AND_MEAN",
+        "_CRT_SECURE_NO_WARNINGS",
+        "WOWDECOMP_ARCH_64=1"
+      ],
+      "compilerPath": "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\*\\bin\\Hostx64\\x64\\cl.exe",
+      "cStandard": "c11",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "windows-x64",
+      "configurationProvider": "ms-vscode.cmake-tools"
+    }
+  ]
+}

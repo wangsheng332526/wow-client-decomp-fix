@@ -413,6 +413,60 @@ class CMap {
 extern int32_t s_mapId;
 extern WOWGUID s_lastCollisionGUID;
 
+// VERIFY: manual - classe dona nao identificada; layout inferido do pseudocodigo
+// da familia 0x00990830-0x00990B80 (bloco de 0x58 bytes).
+class CMapBufferOwner {
+    public:
+    /* 0000 */ uint32_t m_unk00;
+    /* 0004 */ void* (*m_alloc)(CMapBufferOwner* owner, size_t size);
+    /* 0008 */ void (*m_free)(CMapBufferOwner* owner, void* ptr);
+    /* 000C */ uint32_t m_unk0C[3];
+    /* 0018 */ void (*m_callback)(CMapBufferOwner* owner);
+    /* 001C */ CMapBufferOwner* m_unk1C;
+
+    uint32_t AllocZero(size_t size, void** out);
+    void Free(void** ptr);
+    static void Release(CMapBufferOwner** slot, int32_t param);
+};
+
+class CMapBufferBlock {
+    public:
+    /* 0000 */ CMapBufferOwner* m_owner;
+    /* 0004 */ uint32_t m_count;
+    /* 0008 */ uint32_t m_unk08;
+    /* 000C */ uint32_t m_unk0C;
+    /* 0010 */ uint8_t m_initialized;
+    /* 0011 */ uint8_t unused_0011[3];
+    /* 0014 */ int16_t m_width;
+    /* 0016 */ int16_t m_height;
+    /* 0018 */ void* m_data0;
+    /* 001C */ void* m_data1;
+    /* 0020 */ void* m_data2;
+    /* 0024 */ uint32_t m_unk24;
+    /* 0028 */ int32_t m_row;
+    /* 002C */ void* m_data3;
+    /* 0030 */ void* m_data4;
+    /* 0034 */ int16_t m_workWidth;
+    /* 0036 */ int16_t m_workHeight;
+    /* 0038 */ void* m_work0;
+    /* 003C */ void* m_work1;
+    /* 0040 */ void* m_work2;
+    /* 0044 */ uint32_t m_unk44;
+    /* 0048 */ int32_t m_deltaRow;
+    /* 004C */ void* m_unk4C;
+    /* 0050 */ void* m_work5;
+    /* 0054 */ uint32_t m_unk54;
+
+    void ResetState();
+    void UpdatePointers();
+    void UpdateOffsets();
+    void Advance();
+    void Reset();
+    void Destroy();
+    uint32_t AllocData();
+    static uint32_t Create(CMapBufferOwner* owner, CMapBufferBlock** out);
+};
+
 const LiquidTypeRec* GetLiquidTypeRecForArea(uint32_t areaId, uint16_t liquidType);
 class WMOAreaTableRec;
 WMOAreaTableRec* GetWMOAreaRec(int32_t wmoId, int32_t nameSet, int32_t groupId);

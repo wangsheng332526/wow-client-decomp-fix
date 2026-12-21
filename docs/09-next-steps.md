@@ -1,15 +1,33 @@
 # Próximos Passos Imediatos - Tolerância Zero
 
-## Status: ⏳ AGUARDANDO RESULTADOS DO SONARQUBE
+## Status: ✅ RESULTADOS OBTIDOS + CI DESTEMPORADO (2026-12-21)
 
-CI #23 em execução - resultados aguardados
+SonarQube (sonarqube.us, projeto `wow-client_wow-client-decomp`): 6182 bugs,
+249 vulnerabilities, 1365 code smells; coverage ausente (job SonarQube do CI
+#50130107882 falhava antes de gerar cobertura — ver abaixo).
+
+Correções aplicadas nesta rodada:
+- `client/CMakeLists.txt`: loop de cobertura sobre `get_cmake_property(TARGETS)`
+  retornava `NOTFOUND` e abortava o configure no job SonarQube; substituído por
+  opções de diretório (`/Od /Zi`, `/DEBUG:FULL /PROFILE`) herdadas pelos subdirs.
+- Testes: 327 testes GoogleTest compilam/linkam/rodam (antes nunca rodaram no CI).
+- Workflows `version.yml`, `security-scan.yml`, `team-management.yml` com
+  `needs`/job-level `uses:` inválidos corrigidos.
+
+Passo 2 (primeiro lote): `sprintf`→`snprintf` nos 6 sites de
+`WowServices/BattlenetLogin.cpp` e `strcpy`→`memcpy` em `Battlenet/Battlenet.cpp`
+(regra S6069). SHA1 em `SRP6_Client.cpp` (S4790) e casts de protocolo são
+intencionais/fidelidade ao binário 3.3.5a — não trocar.
+
+Nota: push para `origin` bloqueado (repositório GitHub arquivado/read-only);
+CI só roda de novo se o remoto for restaurado/forkado.
 
 ## Passo 1: Analisar Resultados do SonarQube
 
 ### Quando o CI terminar, executar:
 ```bash
 # Verificar status na aba Actions do GitHub
-# Acessar https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client
+# Acessar https://sonarqube.us/dashboard?id=wow-client_wow-client-decomp
 ```
 
 ### Métricas a obter:

@@ -1,0 +1,51 @@
+{
+  // VS Code settings for wow-client-decomp project
+  // C/C++ configuration and preferences
+  
+  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/build/sonar/compile_commands.json",
+  "C_Cpp.default.intelliSenseMode": "windows-x64",
+  "C_Cpp.default.sourceFileRoot": "${workspaceFolder}",
+  "C_Cpp.formatting": "default",
+  "C_Cpp.errorSquiggles": "Enabled",
+  "C_Cpp.enhancedColorization": "Enabled",
+  
+  "cmake.configureOnOpen": true,
+  "cmake.buildDirectory": "${workspaceFolder}/build/${buildType}",
+  "cmake.generator": "Ninja",
+  "cmake.buildEdgeTargets": [],
+  "cmake.sourceDirectory": "${workspaceFolder}/client",
+  
+  "files.associations": {
+    "*.cpp": "cpp",
+    "*.h": "cpp",
+    "*.hxx": "cpp"
+  },
+  
+  "files.exclude": {
+    "**/build/**": true,
+    "**/bin/**": true,
+    "**/lib/**": true,
+    "**/*.obj": true,
+    "**/*.pdb": true,
+    "**/*.ilk": true,
+    "**/*.exp": true,
+    "**/*.lib": true,
+    "**/ThirdParty/**": true
+  },
+  
+  "search.exclude": {
+    "**/build/**": true,
+    "**/bin/**": true,
+    "**/lib/**": true,
+    "**/ThirdParty/**": true,
+    "**/*_autogen.cpp": true
+  },
+  
+  "editor.codeActionsOnSave": {
+    "source.fixAll": true
+  },
+  
+  "terminal.integrated.cwd": "${workspaceFolder}",
+  "terminal.integrated.shell.windows": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+}

@@ -52,6 +52,8 @@ class CBarrier {
     /* 0034 */ TSGrowableArray<CMapObjDefGroup*> m_groups;
     /* 0044 */ C3Vector m_viewerPos;
 
+    ~CBarrier();
+
     void AddAxisAlignedWall(const C2Vector& start, const C2Vector& end, float radius);
     void AddBarrier(const CAaBox& box, float radius);
     void AddBarrierConvexPoly(C3Vector* verts, uint32_t count, float radius, C44Matrix* mat, int32_t flip, int32_t oneSided);

@@ -27,7 +27,7 @@ void STORMAPI SMemSetDebugFlags(uint32_t flags, uint8_t changeMask) {
 // OFFSET: 0x0076E4E0
 static void FatalError(size_t bytes, const char* filename, int32_t linenumber) {
     char buffer[128];
-    sprintf(buffer, "Requested %u bytes of memory", static_cast<uint32_t>(bytes));
+    snprintf(buffer, sizeof(buffer), "Requested %u bytes of memory", static_cast<uint32_t>(bytes));
 
     SErrDisplayError(STORM_ERROR_NOT_ENOUGH_MEMORY, filename, linenumber, buffer, s_exitonfailure == 0, 1, 0x11111111);
 

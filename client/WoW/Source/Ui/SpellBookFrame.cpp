@@ -949,7 +949,7 @@ static void MakeSpellVisualEffectNameLocal(int32_t id) {
     }
 
     char path[260];
-    strcpy(path, effect->m_fileName);
+    SStrCopy(path, effect->m_fileName, sizeof(path));
     SStrLower(path);
     char* extension = strrchr(path, '.');
 
@@ -958,13 +958,13 @@ static void MakeSpellVisualEffectNameLocal(int32_t id) {
     }
 
     if (!strcmp(extension, ".mdl") || !strcmp(extension, ".mdx")) {
-        strcpy(extension, ".m2");
+        memcpy(extension, ".m2", sizeof(".m2"));
     }
 
     SFile::MakeFileLocal(path, 1, false);
 
     for (uint32_t i = 0; i < 4; i++) {
-        sprintf(extension, "%02d.skin", i);
+        snprintf(extension, sizeof(path) - (extension - path), "%02d.skin", i);
 
         if (!SFile::MakeFileLocal(path, 1, false)) {
             break;

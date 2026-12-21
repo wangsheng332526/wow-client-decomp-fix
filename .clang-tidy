@@ -1,0 +1,22 @@
+# Analise estatica do wow-client-decomp (clang-tidy).
+# Foco em BUGS reais (UB, memoria, ponteiros) e nao em estilo.
+# Uso: clang-tidy -p build/sonar-repro/compile_commands.json <arquivo>
+---
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-pro-type-const-cast,
+  cppcoreguidelines-pro-type-reinterpret-cast,
+  misc-unused-parameters,
+  modernize-use-nullptr,
+  performance-*,
+  readability-*,
+  -readability-magic-numbers,
+  -readability-identifier-length,
+  -modernize-use-trailing-return-type,
+  -bugprone-easily-swappable-parameters
+WarningsAsErrors: ''
+HeaderFilterRegex: 'client/(WoW|Engine)/Source'
+FormatStyle: file

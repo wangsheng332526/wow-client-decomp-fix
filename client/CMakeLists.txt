@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.21)
 
 if (${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
     message(FATAL_ERROR
@@ -15,6 +15,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Opcão para habilitar testes
 option(ENABLE_TESTS "Build unit tests" OFF)
+
+# AddressSanitizer opcional (MSVC): detecta use-after-free, buffer overflow, etc.
+# Uso: cmake ... -DENABLE_ASAN=ON  (apenas x64, Debug/RelWithDebInfo)
+option(ENABLE_ASAN "Enable AddressSanitizer (MSVC x64)" OFF)
 
 if (NOT CMAKE_SYSTEM_NAME MATCHES "Windows")
     message(FATAL_ERROR "wowdecomp targets Windows only.")
@@ -70,6 +74,27 @@ include_directories(${CMAKE_BINARY_DIR}/generated)
 # Third-party code is linked, not decompiled, for now.
 if (EXISTS ${CMAKE_SOURCE_DIR}/ThirdParty/CMakeLists.txt)
     add_subdirectory(ThirdParty)
+endif ()
+
+# Cobertura MSVC (job SonarQube do CI): opcoes de diretorio, herdadas por
+# todos os subdiretorios adicionados abaixo (incl. Tests). Nao usar foreach
+# sobre get_cmake_property(TARGETS): no diretorio raiz ela retorna NOTFOUND
+# (targets de subdiretorios nao sao listados) e target_compile_options
+# aborta o configure com "target NOTFOUND".
+if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
+    add_compile_options(/Od /Zi)
+    add_link_options(/DEBUG:FULL /PROFILE)
+endif ()
+
+# AddressSanitizer opcional (código proprio). ThirdParty foi adicionado antes
+# desta diretiva, portanto nao herda o /fsanitize (libs antigas nao sao ASan-clean).
+if (MSVC AND ENABLE_ASAN)
+    if (NOT WOWDECOMP_ARCH_64)
+        message(FATAL_ERROR "ENABLE_ASAN requer build x64 (MSVC).")
+    endif ()
+    add_compile_options(/fsanitize=address)
+    add_link_options(/INFERASANLIBS)
+    add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
 endif ()
 
 add_subdirectory(Engine/Source/BLPFile)
@@ -136,6 +161,9 @@ endforeach ()
 
 # Testes de unidade (obrigatórios para coverage de 98%+)
 if (ENABLE_TESTS)
+    # enable_testing no diretorio raiz: sem isto o CTestTestfile fica so em
+    # Tests/ e `ctest` na raiz da build nao encontra teste nenhum.
+    enable_testing()
     add_subdirectory(Tests)
 endif ()
 
