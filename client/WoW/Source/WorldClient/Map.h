@@ -413,6 +413,40 @@ class CMap {
 extern int32_t s_mapId;
 extern WOWGUID s_lastCollisionGUID;
 
+// VERIFY: manual - classe dona nao identificada; layout inferido do pseudocodigo
+// da familia 0x00990830-0x00990B80 (bloco de 0x58 bytes).
+class CMapBufferBlock {
+    public:
+    /* 0000 */ void* m_owner;
+    /* 0004 */ uint32_t m_count;
+    /* 0008 */ uint32_t m_unk08;
+    /* 000C */ uint32_t m_unk0C;
+    /* 0010 */ uint8_t m_initialized;
+    /* 0011 */ uint8_t unused_0011[3];
+    /* 0014 */ int16_t m_width;
+    /* 0016 */ int16_t m_height;
+    /* 0018 */ void* m_vertices;
+    /* 001C */ int32_t m_vertexCount;
+    /* 0020 */ void* m_indices;
+    /* 0024 */ uint32_t m_unk24;
+    /* 0028 */ int32_t m_row;
+    /* 002C */ void* m_unk2C;
+    /* 0030 */ void* m_faceData;
+    /* 0034 */ int16_t m_workWidth;
+    /* 0036 */ int16_t m_workHeight;
+    /* 0038 */ void* m_workVertices;
+    /* 003C */ int32_t m_workVertexCount;
+    /* 0040 */ void* m_workIndices;
+    /* 0044 */ uint32_t m_unk44;
+    /* 0048 */ int32_t m_deltaRow;
+    /* 004C */ void* m_unk4C;
+    /* 0050 */ void* m_unk50;
+    /* 0054 */ uint32_t m_unk54;
+
+    void ResetState();
+    void UpdatePointers();
+};
+
 const LiquidTypeRec* GetLiquidTypeRecForArea(uint32_t areaId, uint16_t liquidType);
 class WMOAreaTableRec;
 WMOAreaTableRec* GetWMOAreaRec(int32_t wmoId, int32_t nameSet, int32_t groupId);

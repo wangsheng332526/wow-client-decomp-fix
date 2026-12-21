@@ -5357,6 +5357,30 @@ static void Mul64(uint32_t a, uint32_t b, uint32_t* result) {
     }
 }
 
+// VERIFY: 95d99b4e manual
+// OFFSET: 0x00990920
+void CMapBufferBlock::ResetState() {
+    this->m_height = 0;
+    this->m_width = 0;
+    this->m_row = 0;
+
+    for (int32_t i = 0; i < 8; i++) {
+        reinterpret_cast<uint32_t*>(this)[0xD + i] = reinterpret_cast<uint32_t*>(this)[5 + i];
+    }
+}
+
+// VERIFY: 7aaecdb5 manual
+// OFFSET: 0x00990A50
+void CMapBufferBlock::UpdatePointers() {
+    this->m_workVertices = static_cast<uint8_t*>(this->m_vertices) + this->m_height * 8;
+    this->m_workVertexCount = this->m_height + this->m_vertexCount;
+    this->m_workIndices = static_cast<uint8_t*>(this->m_indices) + this->m_width * 2;
+
+    if (this->m_initialized) {
+        this->m_unk50 = static_cast<uint8_t*>(this->m_faceData) + this->m_height * 8;
+    }
+}
+
 // VERIFY: ff49ec1c manual
 // OFFSET: 0x007A3D50
 bool CMap::GetChunkLiquidFacets(CMapChunk* chunk, CWFrustum* frustum, CiRect* rect, CChunkLiquid* liquid, World::FacetData* facets) {

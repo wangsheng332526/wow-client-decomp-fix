@@ -126,11 +126,15 @@ def cmd_record(args):
         return 2
     entries = load_entries()
     existing = index_by_addr(entries).get(entry["addr"])
-    if existing:
+    if existing and not args.replace:
         print(f"erro: {entry['addr']} ja registrado: {existing.get('name')} ({existing.get('status')})",
               file=sys.stderr)
         return 1
-    entries.append(entry)
+    if existing:
+        entries = [entry if item.get("addr") and canonical_addr(item["addr"]) == entry["addr"] else item
+                   for item in entries]
+    else:
+        entries.append(entry)
     tmp = DB_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         for item in entries:
@@ -260,6 +264,7 @@ def main():
     record = sub.add_parser("record", help="valida e registra uma entrada JSON")
     record.add_argument("json", nargs="?", help="objeto JSON, ou - para stdin")
     record.add_argument("--file", help="le o objeto JSON deste arquivo")
+    record.add_argument("--replace", action="store_true", help="substitui a entrada do mesmo endereco")
     record.set_defaults(func=cmd_record)
 
     stats = sub.add_parser("stats", help="contagem por status")
