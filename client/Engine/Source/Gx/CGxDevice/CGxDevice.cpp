@@ -1616,7 +1616,7 @@ CGxDevice::~CGxDevice() {
     for (CGxTex* texId = this->m_textures.Head(); texId; texId = this->m_textures.Next(texId)) {
         if (texId->m_apiSpecificData) {
             char buffer[256];
-            sprintf(buffer, "Unfreed texture (%d x %d) with user function address %08x.", texId->m_width, texId->m_height, static_cast<uint32_t>(reinterpret_cast<uintptr_t>(texId->m_userFunc)));
+            snprintf(buffer, sizeof(buffer), "Unfreed texture (%d x %d) with user function address %08x.", texId->m_width, texId->m_height, static_cast<uint32_t>(reinterpret_cast<uintptr_t>(texId->m_userFunc)));
             DebugLog(buffer);
         }
     }
@@ -1685,7 +1685,7 @@ void CGxDevice::IShaderLoad(CGxShader** shaders, EGxShTarget target, const char*
 
     while (true) {
         char filename[260];
-        sprintf(filename, "%s\\%s\\%s.bls", path, s_shaderTargetNames[target][profile], name);
+        snprintf(filename, sizeof(filename), "%s\\%s\\%s.bls", path, s_shaderTargetNames[target][profile], name);
 
         SFileImpl* file;
         SFileOpenFile(filename, &file);
@@ -1778,7 +1778,7 @@ void CGxDevice::ShaderCreate(CGxShader** shaders, EGxShTarget target, const char
         uint32_t i;
 
         for (i = 0; i < permutations; i++) {
-            sprintf(buffer, "%s:%d", name, i);
+            snprintf(buffer, sizeof(buffer), "%s:%d", name, i);
             shaders[i] = this->m_shaderList[target].Ptr(buffer);
 
             if (!shaders[i]) {
@@ -1797,7 +1797,7 @@ void CGxDevice::ShaderCreate(CGxShader** shaders, EGxShTarget target, const char
         }
 
         for (i = 0; i < permutations; i++) {
-            sprintf(buffer, "%s:%d", name, i);
+            snprintf(buffer, sizeof(buffer), "%s:%d", name, i);
             shaders[i] = this->m_shaderList[target].New(buffer, 0, 0);
             shaders[i]->m_refCount++;
             shaders[i]->m_target = target;

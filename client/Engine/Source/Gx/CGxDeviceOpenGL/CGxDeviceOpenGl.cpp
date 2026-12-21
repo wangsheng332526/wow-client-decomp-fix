@@ -4789,7 +4789,12 @@ void CGxDeviceOpenGl::IVertexShaderPatch(CGxShader* shader) {
                 }
 
                 if (reg == 31 && last == 93) {
-                    int32_t written = sprintf(start, "PARAM c%u[%u]={program.env[%u..%u]}", 31, size - 31, 31, size - 1);
+                    int32_t written = snprintf(start, end - start, "PARAM c%u[%u]={program.env[%u..%u]}", 31, size - 31, 31, size - 1);
+
+                    if (written < 0 || start + written >= end) {
+                        continue;
+                    }
+
                     char* tail = start + written;
                     *tail = ';';
                     tail++;
