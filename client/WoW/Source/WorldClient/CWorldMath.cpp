@@ -15,6 +15,17 @@ static int32_t s_clipSide[32];
 // STATIC: 0x00D396D0
 static float s_clipDist[32];
 
+// Extracao de bits via memcpy (reinterpret_cast<uint32_t*>(&f) viola strict aliasing).
+static uint32_t FloatBits(float value) {
+    uint32_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+// Acesso (&vec.x)[i] so e valido com este layout padrao; travar em compilacao.
+static_assert(offsetof(C3Vector, x) == 0 && offsetof(C3Vector, y) == 4 && offsetof(C3Vector, z) == 8, "C3Vector layout inesperado");
+static_assert(offsetof(CAaBox, b) == 0 && offsetof(CAaBox, t) == 12, "CAaBox layout inesperado");
+
 // VERIFY: a0e6ed09 manual
 // OFFSET: 0x007A61D0
 int32_t CWorldMath::ComputeAaBoxOutcode(CAaBox* box, C3Vector* point) {
@@ -25,12 +36,12 @@ int32_t CWorldMath::ComputeAaBoxOutcode(CAaBox* box, C3Vector* point) {
     float d4 = box->t.y - point->y + 0.019444443f;
     float d5 = box->t.z - point->z + 0.019444443f;
 
-    uint32_t outcode = *reinterpret_cast<uint32_t*>(&d0) >> 31;
-    outcode |= (*reinterpret_cast<uint32_t*>(&d1) >> 30) & 0x02;
-    outcode |= (*reinterpret_cast<uint32_t*>(&d2) >> 29) & 0x04;
-    outcode |= (*reinterpret_cast<uint32_t*>(&d3) >> 28) & 0x08;
-    outcode |= (*reinterpret_cast<uint32_t*>(&d4) >> 27) & 0x10;
-    outcode |= (*reinterpret_cast<uint32_t*>(&d5) >> 26) & 0x20;
+    uint32_t outcode = FloatBits(d0) >> 31;
+    outcode |= (FloatBits(d1) >> 30) & 0x02;
+    outcode |= (FloatBits(d2) >> 29) & 0x04;
+    outcode |= (FloatBits(d3) >> 28) & 0x08;
+    outcode |= (FloatBits(d4) >> 27) & 0x10;
+    outcode |= (FloatBits(d5) >> 26) & 0x20;
 
     return outcode;
 }
@@ -40,15 +51,20 @@ int32_t CWorldMath::ComputeAaBoxOutcode(CAaBox* box, C3Vector* point) {
 void CWorldMath::TransformAABoxInner(const float* row1, const float* row0, CAaBox& dst, CAaBox& src, const float* row2) {
     const float* rows[3] = { row0, row1, row2 };
 
+    float* srcB = reinterpret_cast<float*>(&src.b);
+    float* srcT = reinterpret_cast<float*>(&src.t);
+    float* dstB = reinterpret_cast<float*>(&dst.b);
+    float* dstT = reinterpret_cast<float*>(&dst.t);
+
     for (int32_t axis = 0; axis < 3; axis++) {
         for (int32_t component = 0; component < 3; component++) {
             float e = rows[component][axis];
 
-            float a = e * (&src.b.x)[component];
-            float b = e * (&src.t.x)[component];
+            float a = e * srcB[component];
+            float b = e * srcT[component];
 
-            (&dst.b.x)[axis] += a < b ? a : b;
-            (&dst.t.x)[axis] += a < b ? b : a;
+            dstB[axis] += a < b ? a : b;
+            dstT[axis] += a < b ? b : a;
         }
     }
 }
@@ -74,10 +90,10 @@ void CWorldMath::TransformAABox(C44Matrix& m, CAaBox& src, CAaBox& dst) {
 // VERIFY: 011d2b0a manual
 // OFFSET: 0x007F9480
 bool CWorldMath::VectorIntersectAABox2(CAaBox& box, C3Vector& start, C3Vector& end) {
-    const float* minB = &box.b.x;
-    const float* maxB = &box.t.x;
-    const float* origin = &start.x;
-    const float* target = &end.x;
+    const float* minB = reinterpret_cast<const float*>(&box.b);
+    const float* maxB = reinterpret_cast<const float*>(&box.t);
+    const float* origin = reinterpret_cast<const float*>(&start);
+    const float* target = reinterpret_cast<const float*>(&end);
 
     float hit[3];
     float dir[3];
@@ -128,7 +144,7 @@ bool CWorldMath::VectorIntersectAABox2(CAaBox& box, C3Vector& start, C3Vector& e
         plane = 2;
     }
 
-    if (*reinterpret_cast<uint32_t*>(&maxT[plane]) & 0x80000000) {
+    if (FloatBits(maxT[plane]) & 0x80000000) {
         return false;
     }
 
