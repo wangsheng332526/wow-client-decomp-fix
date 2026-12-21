@@ -243,7 +243,7 @@ CM2Shared* CM2Cache::CreateShared(const char* name, uint32_t flags) {
         }
 
         if (!strcmp(ext, ".mdl") || !strcmp(ext, ".mdx")) {
-            strcpy(ext, ".m2");
+            memcpy(ext, ".m2", sizeof(".m2"));
         } else if (strcmp(ext, ".m2")) {
             DebugLog("Model2: Invalid file extension: %s\n", path);
             return nullptr;
@@ -335,7 +335,7 @@ CM2Shared* CM2Cache::CreateShared(const char* name, uint32_t flags) {
         return nullptr;
     }
 
-    strcpy(shared->m_fileName, path);
+    SStrCopy(shared->m_fileName, path, sizeof(shared->m_fileName));
     shared->m_fileNameHash = hash;
     shared->m_fileNameWithoutPath = strrchr(shared->m_fileName, '.');
 

@@ -175,9 +175,9 @@ void CShaderEffectParser::ParseShader(char* data, uint32_t size, uint32_t& pos, 
 
             while (pos < passClose) {
                 if (CShaderEffectParser::ExtractFuncKeyword(data + pos, "VertexShader", args, argCount, pos)) {
-                    strcpy(pass->m_vertexShader, args[0]);
+                    SStrCopy(pass->m_vertexShader, args[0], sizeof(pass->m_vertexShader));
                 } else if (CShaderEffectParser::ExtractFuncKeyword(data + pos, "PixelShader", args, argCount, pos)) {
-                    strcpy(pass->m_pixelShader, args[0]);
+                    SStrCopy(pass->m_pixelShader, args[0], sizeof(pass->m_pixelShader));
                 }
 
                 pos++;
