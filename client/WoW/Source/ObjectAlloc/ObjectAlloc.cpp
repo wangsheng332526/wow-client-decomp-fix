@@ -59,6 +59,22 @@ CObjectHeapList::CObjectHeapList() {
     this->m_freeEmptyHeaps = 1;
 }
 
+// VERIFY: manual
+// OFFSET: 0x004D3410
+CObjectHeapList::CObjectHeapList(const CObjectHeapList& source)
+    : m_heaps(source.m_heaps),
+      m_objSize(source.m_objSize),
+      m_objsPerBlock(source.m_objsPerBlock),
+      m_numFullHeaps(source.m_numFullHeaps),
+      m_hasEmptyHeaps(source.m_hasEmptyHeaps),
+      m_deleteCount(source.m_deleteCount),
+      m_fullestHeap(source.m_fullestHeap),
+      m_numAllocs(source.m_numAllocs),
+      m_uint80(source.m_uint80),
+      m_freeEmptyHeaps(source.m_freeEmptyHeaps) {
+    memcpy(this->m_heapName, source.m_heapName, sizeof(this->m_heapName));
+}
+
 // VERIFY: 1ee37614 manual
 // OFFSET: 0x004D2AA0
 bool CObjectHeap::Allocate(uint32_t objSize, uint32_t count, const char* name) {

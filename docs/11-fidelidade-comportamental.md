@@ -19,18 +19,21 @@ servidor nao deveria conseguir distinguir nosso build do Wow.exe 3.3.5a (12340).
 ## Metricas auditaveis (tools/fidelity/fidelity_report.py)
 
 ```
-Funcoes portadas (enderecos unicos) :  21050
-Tags OFFSET totais (com inline/dup) :  22321
+Funcoes portadas (enderecos unicos) :  24788
+Tags OFFSET totais (com inline/dup) :  26104
 Funcoes no Wow.exe original        :  28202  [decomp/decompile-index.json]
-Cobertura                         : 74.64%
-Funcoes faltando                  :   7152
+Cobertura                         : 87.89%
+Funcoes faltando                  :   3414
 Marcadores de lacuna (stub/TODO)  :      4  (todos no SDK FMOD vendored)
 ```
 
 Leitura:
-- 74,64% e a proxy principal: funcao nao portada = comportamento ausente.
-- 7.152 funcoes faltando e o caminho para ~100%.
+- 87,89% e a proxy principal: funcao nao portada = comportamento ausente.
+- 3.414 funcoes faltando; parte delas e STL/CRT gerada pelo compilador
+  (ex.: ctors de std::string em cache), que nao deve ser portada.
 - Nao ha stub/TODO marcado no codigo decompilado proprio.
+- Pseudo-codigo das funcoes restantes esta em cache local em decomp/functions/
+  (27.732 arquivos nomeados por endereco), permitindo port sem Ghidra ao vivo.
 
 ## O que NAO se pode prometer
 

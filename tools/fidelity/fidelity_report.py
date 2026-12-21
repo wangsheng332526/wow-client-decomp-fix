@@ -18,7 +18,9 @@ import os
 import re
 import sys
 
-OFFSET_RE = re.compile(r"OFFSET:\s*(0x[0-9A-Fa-f]+)", re.IGNORECASE)
+# Listas de instanciacao de template: "// OFFSET: [0x401000<T>, 0x402000<U>, ...]"
+# contam varias funcoes por linha; extrai todos os enderecos apos OFFSET:.
+OFFSET_ALL_RE = re.compile(r"0x[0-9A-Fa-f]+")
 # Total de procedimentos reconhecidos pelo Ghidra no Wow.exe 3.3.5a (12340)
 # na ultima execucao registrada em decomp/decompile-index.json.
 FALLBACK_TOTAL_FUNCTIONS = 28202
@@ -46,14 +48,18 @@ def scan_source(root: str):
             try:
                 with open(path, "r", encoding="utf-8", errors="ignore") as fh:
                     for line in fh:
-                        m = OFFSET_RE.search(line)
-                        if m:
-                            tags += 1
-                            addresses.add(int(m.group(1), 16))
-                            key = rel.split("/")[0]
-                            per_dir[key] = per_dir.get(key, 0) + 1
                         if STUB_RE.search(line):
                             stubs += 1
+                        upper = line.upper()
+                        if "OFFSET:" not in upper:
+                            continue
+                        tail = line[upper.index("OFFSET:") + len("OFFSET:"):]
+                        found = OFFSET_ALL_RE.findall(tail)
+                        for hexaddr in found:
+                            tags += 1
+                            addresses.add(int(hexaddr, 16))
+                        key = rel.split("/")[0]
+                        per_dir[key] = per_dir.get(key, 0) + len(found)
             except OSError:
                 continue
     return tags, addresses, per_dir, stubs
