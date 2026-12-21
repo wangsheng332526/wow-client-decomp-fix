@@ -22,13 +22,23 @@ OFFSET_RE = re.compile(r"OFFSET:\s*(0x[0-9A-Fa-f]+)", re.IGNORECASE)
 # Total de procedimentos reconhecidos pelo Ghidra no Wow.exe 3.3.5a (12340)
 # na ultima execucao registrada em decomp/decompile-index.json.
 FALLBACK_TOTAL_FUNCTIONS = 28202
+# Marcadores de lacuna comportamental (stub/TODO/nao implementado).
+STUB_RE = re.compile(
+    r"//\s*(TODO|FIXME|STUB|HACK|XXX|not implemented|unimplemented|placeholder)"
+    r"|assert\s*\(\s*false\s*\)",
+    re.IGNORECASE,
+)
 
 
 def scan_source(root: str):
     tags = 0
     addresses = set()
     per_dir = {}
+    stubs = 0
     for dirpath, dirnames, filenames in os.walk(root):
+        rel = os.path.relpath(dirpath, root).replace("\\", "/")
+        if rel.startswith("ThirdParty") or "/Tests" in rel or rel.startswith("Tests"):
+            continue
         for name in filenames:
             if not name.endswith((".cpp", ".h", ".hpp", ".c", ".s", ".nasm", ".asm", ".inc", ".inl")):
                 continue
@@ -40,11 +50,13 @@ def scan_source(root: str):
                         if m:
                             tags += 1
                             addresses.add(int(m.group(1), 16))
-                            key = os.path.relpath(dirpath, root).split(os.sep)[0]
+                            key = rel.split("/")[0]
                             per_dir[key] = per_dir.get(key, 0) + 1
+                        if STUB_RE.search(line):
+                            stubs += 1
             except OSError:
                 continue
-    return tags, addresses, per_dir
+    return tags, addresses, per_dir, stubs
 
 
 def total_functions(repo_root: str) -> tuple:
@@ -69,7 +81,7 @@ def main() -> int:
 
     repo = os.path.abspath(args.root)
     src_root = os.path.join(repo, "client")
-    tags, addresses, per_dir = scan_source(src_root)
+    tags, addresses, per_dir, stubs = scan_source(src_root)
     total, total_source = total_functions(repo)
     coverage = 100.0 * len(addresses) / total if total else 0.0
 
@@ -80,6 +92,7 @@ def main() -> int:
         "total_functions_source": total_source,
         "coverage_percent": round(coverage, 2),
         "gap_functions": total - len(addresses),
+        "behavioral_gap_markers": stubs,
         "tags_per_top_dir": dict(sorted(per_dir.items(), key=lambda kv: -kv[1])[:8]),
     }
 
@@ -93,6 +106,7 @@ def main() -> int:
         print(f"Funcoes no Wow.exe original        : {total:>6}  [{total_source}]")
         print(f"Cobertura                         : {coverage:5.2f}%")
         print(f"Funcoes faltando                  : {total - len(addresses):>6}")
+        print(f"Marcadores de lacuna (stub/TODO)  : {stubs:>6}")
         print("Tags por diretorio de topo:")
         for k, v in result["tags_per_top_dir"].items():
             print(f"  {k:<24} {v:>6}")
