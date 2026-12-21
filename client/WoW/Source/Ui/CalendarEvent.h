@@ -87,6 +87,7 @@ class CGCalendarEvent {
     void UpdateInviteNotes(WOWGUID guid, const char* notes);
     bool CanModerate(uint32_t index);
     bool SortInvites(uint32_t criterion, bool toggle);
+    void ResolvePendingNames();
     void SelectInvite(uint32_t index);
     bool IsModerator();
     bool AddEvent();
