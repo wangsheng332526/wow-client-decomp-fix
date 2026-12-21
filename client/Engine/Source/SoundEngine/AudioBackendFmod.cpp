@@ -3,6 +3,7 @@
 #include "Engine/Source/SoundEngine/fmodex/src/fmod.hpp"
 #include "Engine/Source/SoundEngine/fmodex/src/fmod_errors.h"
 
+#ifndef WOWDECOMP_AUDIO_OPENAL
 // Adaptador AudioBackend -> FMOD Ex.
 //
 // Este adaptador implementa a interface AudioBackend usando o FMOD Ex já existente
@@ -281,3 +282,5 @@ AudioBackend* AudioBackend::Get() {
     }
     return s_fmodBackend;
 }
+
+#endif // !WOWDECOMP_AUDIO_OPENAL
