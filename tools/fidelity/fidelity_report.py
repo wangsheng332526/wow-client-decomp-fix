@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Mede a fidelidade da decompilacao em relacao ao binario original.
+
+Metricas (todas auditaveis a partir do proprio repositorio):
+  1. Cobertura de funcoes por endereco: tags `// OFFSET: 0x...` unicas no
+     codigo-fonte / total de funcoes do Wow.exe (decomp/decompile-index.json,
+     gerado pelo Ghidra). Sem o indice, o total conhecido e usado como fallback.
+  2. Tags totais (inclui duplicatas de inline/header) para nao esconder trabalho.
+
+Uso:
+    python tools/fidelity/fidelity_report.py            # texto
+    python tools/fidelity/fidelity_report.py --json     # saida maquina
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+
+OFFSET_RE = re.compile(r"OFFSET:\s*(0x[0-9A-Fa-f]+)", re.IGNORECASE)
+# Total de procedimentos reconhecidos pelo Ghidra no Wow.exe 3.3.5a (12340)
+# na ultima execucao registrada em decomp/decompile-index.json.
+FALLBACK_TOTAL_FUNCTIONS = 28202
+
+
+def scan_source(root: str):
+    tags = 0
+    addresses = set()
+    per_dir = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in filenames:
+            if not name.endswith((".cpp", ".h", ".hpp", ".c", ".s", ".nasm", ".asm", ".inc", ".inl")):
+                continue
+            path = os.path.join(dirpath, name)
+            try:
+                with open(path, "r", encoding="utf-8", errors="ignore") as fh:
+                    for line in fh:
+                        m = OFFSET_RE.search(line)
+                        if m:
+                            tags += 1
+                            addresses.add(int(m.group(1), 16))
+                            key = os.path.relpath(dirpath, root).split(os.sep)[0]
+                            per_dir[key] = per_dir.get(key, 0) + 1
+            except OSError:
+                continue
+    return tags, addresses, per_dir
+
+
+def total_functions(repo_root: str) -> tuple:
+    index = os.path.join(repo_root, "decomp", "decompile-index.json")
+    if os.path.exists(index):
+        try:
+            with open(index, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            selected = (data.get("latest_run") or {}).get("selected")
+            if selected:
+                return int(selected), "decomp/decompile-index.json"
+        except (OSError, ValueError):
+            pass
+    return FALLBACK_TOTAL_FUNCTIONS, "fallback (ultima contagem Ghidra)"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--root", default=os.path.join(os.path.dirname(__file__), "..", ".."))
+    args = parser.parse_args()
+
+    repo = os.path.abspath(args.root)
+    src_root = os.path.join(repo, "client")
+    tags, addresses, per_dir = scan_source(src_root)
+    total, total_source = total_functions(repo)
+    coverage = 100.0 * len(addresses) / total if total else 0.0
+
+    result = {
+        "unique_functions_ported": len(addresses),
+        "offset_tags_total": tags,
+        "total_functions_original": total,
+        "total_functions_source": total_source,
+        "coverage_percent": round(coverage, 2),
+        "gap_functions": total - len(addresses),
+        "tags_per_top_dir": dict(sorted(per_dir.items(), key=lambda kv: -kv[1])[:8]),
+    }
+
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print("Fidelidade da decompilacao (funcoes por endereco)")
+        print("=" * 52)
+        print(f"Funcoes portadas (enderecos unicos) : {len(addresses):>6}")
+        print(f"Tags OFFSET totais (com inline/dup) : {tags:>6}")
+        print(f"Funcoes no Wow.exe original        : {total:>6}  [{total_source}]")
+        print(f"Cobertura                         : {coverage:5.2f}%")
+        print(f"Funcoes faltando                  : {total - len(addresses):>6}")
+        print("Tags por diretorio de topo:")
+        for k, v in result["tags_per_top_dir"].items():
+            print(f"  {k:<24} {v:>6}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
