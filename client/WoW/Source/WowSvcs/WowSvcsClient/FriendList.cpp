@@ -763,9 +763,9 @@ void FriendList::SendWho(const char* filter) {
     msg.Put(static_cast<uint32_t>(maxLevel));
     this->m_whoMaxLevel = maxLevel;
     msg.PutString(name);
-    strcpy(this->m_whoName, name);
+    SStrCopy(this->m_whoName, name, sizeof(this->m_whoName));
     msg.PutString(guild);
-    strcpy(this->m_whoGuild, guild);
+    SStrCopy(this->m_whoGuild, guild, sizeof(this->m_whoGuild));
     msg.Put(static_cast<uint32_t>(raceMask));
     this->m_whoRaceMask = raceMask;
     msg.Put(static_cast<uint32_t>(classMask));
@@ -783,7 +783,7 @@ void FriendList::SendWho(const char* filter) {
         msg.PutString(words[i]);
 
         if (i < 10) {
-            strcpy(this->m_whoStrings[i], words[i]);
+            SStrCopy(this->m_whoStrings[i], words[i], sizeof(this->m_whoStrings[i]));
         }
     }
 
@@ -932,11 +932,11 @@ int32_t FriendList::DoLocalWho() {
         }
 
         char buffer[256];
-        sprintf(buffer, "%s-", name->m_name);
-        uint32_t length = strlen(name->m_name) + 1;
+        snprintf(buffer, sizeof(buffer), "%s-", name->m_name);
+        uint32_t length = SStrLen(buffer);
 
         for (const char* realm = name->m_realmName; *realm; realm++) {
-            if (*realm != ' ') {
+            if (*realm != ' ' && length < sizeof(buffer) - 1) {
                 buffer[length++] = *realm;
             }
         }

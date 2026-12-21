@@ -493,7 +493,7 @@ int32_t TextureUnloadBlob(const char* fileName) {
 // OFFSET: 0x004B57A0
 void TextureComputeLoadProgress(CTexture* texture, int64_t& loaded, int64_t& total) {
     char* extension = texture->m_filename + SStrLen(texture->m_filename);
-    strcpy(extension, ".blp");
+    SStrCopy(extension, ".blp", sizeof(texture->m_filename) - (extension - texture->m_filename));
     SFile::FileGetIsLocalAmount(texture->m_filename, loaded, total);
     total++;
 
@@ -1619,7 +1619,7 @@ CTextureAtlas* CTextureAtlas::Get(CTexture* texture) {
 // OFFSET: 0x004B78A0
 int32_t LoadTgaMips(char* fileName, char* extension, int32_t flags, MipBits** images, uint32_t* width, uint32_t* height, EGxTexFormat* gxTexFormat, int32_t* opaque, uint32_t* alphaBits, PIXEL_FORMAT* pixelFormat) {
     if (extension) {
-        strcpy(extension, ".tga");
+        memcpy(extension, ".tga", sizeof(".tga"));
     }
 
     CTgaFile image;
@@ -1924,7 +1924,7 @@ void TextureGxCacheFlush() {
 // OFFSET: 0x004B8070
 int32_t LoadBlpMips(char* fileName, char* extension, int32_t flags, MipBits** images, uint32_t* width, uint32_t* height, int32_t* opaque, uint32_t* alphaBits, PIXEL_FORMAT* pixelFormat) {
     if (extension) {
-        strcpy(extension, ".blp");
+        memcpy(extension, ".blp", sizeof(".blp"));
     }
 
     CBLPFile image;
@@ -2006,7 +2006,7 @@ MipBits* TextureLoadImage(const char* fileName, uint32_t* width, uint32_t* heigh
 
     MipBits* images = nullptr;
     char name[260];
-    strcpy(name, fileName);
+    SStrCopy(name, fileName, sizeof(name));
     char* extension = OsPathFindExtensionWithDot(name);
     *extension = '\0';
 
