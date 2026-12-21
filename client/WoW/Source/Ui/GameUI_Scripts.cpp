@@ -3010,9 +3010,9 @@ static int32_t Script_GetTitleName(lua_State* L) {
     }
 
     if (gender == 1) {
-        strcpy(title, strcmp(rec->m_name1, "") ? rec->m_name1 : rec->m_name);
+        SStrCopy(title, strcmp(rec->m_name1, "") ? rec->m_name1 : rec->m_name, sizeof(title));
     } else {
-        strcpy(title, strcmp(rec->m_name, "") ? rec->m_name : rec->m_name1);
+        SStrCopy(title, strcmp(rec->m_name, "") ? rec->m_name : rec->m_name1, sizeof(title));
     }
 
     char stripped[256];

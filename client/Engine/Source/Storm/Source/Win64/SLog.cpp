@@ -131,8 +131,10 @@ static void OutputIndent(_LOG* logptr) {
 
 // INLINED: [0x00775B2B->0x00775B54]
 static void OutputReturn(_LOG* logptr) {
-    strcpy(&logptr->buffer[logptr->bufferused], "\r\n");
-    logptr->bufferused += 2;
+    if (logptr->bufferused + 2 < sizeof(logptr->buffer)) {
+        memcpy(&logptr->buffer[logptr->bufferused], "\r\n", sizeof("\r\n"));
+        logptr->bufferused += 2;
+    }
 }
 
 // OFFSET: 0x007752A0

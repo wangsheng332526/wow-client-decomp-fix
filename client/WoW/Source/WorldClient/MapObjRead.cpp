@@ -608,9 +608,13 @@ void CMapObj::ReadGroup(uint32_t index, bool preLoad) {
     CMapObjGroup* group = this->m_mapObjGroupArray[index];
 
     char fileName[256];
-    strcpy(fileName, this->m_wmoName);
-    SStrPrintf(strrchr(fileName, '.'), sizeof(fileName), "_%03d", index);
-    strcat(fileName, ".wmo");
+    SStrCopy(fileName, this->m_wmoName, sizeof(fileName));
+
+    if (char* dot = strrchr(fileName, '.')) {
+        SStrPrintf(dot, sizeof(fileName) - (dot - fileName), "_%03d", index);
+    }
+
+    snprintf(fileName + SStrLen(fileName), sizeof(fileName) - SStrLen(fileName), "%s", ".wmo");
 
     SFileImpl* file = nullptr;
     CMap::SafeOpen(fileName, &file);
