@@ -116,3 +116,24 @@ target_link_libraries(SoundEngine
     PUBLIC
         fmodex
 )
+
+# Backend de audio selecionavel: fmod (padrao), openal ou none.
+# Ver docs/12-substituicao-dlls-proprietarias.md.
+set(WOWDECOMP_AUDIO_BACKEND "fmod" CACHE STRING "Audio backend: fmod, openal or none")
+set_property(CACHE WOWDECOMP_AUDIO_BACKEND PROPERTY STRINGS fmod openal none)
+
+if (WOWDECOMP_AUDIO_BACKEND STREQUAL "openal")
+    target_compile_definitions(SoundEngine PUBLIC WOWDECOMP_AUDIO_OPENAL=1)
+    target_include_directories(SoundEngine PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/fmodex/lib/openal/include)
+    find_package(OpenAL QUIET)
+
+    if (OpenAL_FOUND)
+        target_link_libraries(SoundEngine PUBLIC OpenAL::OpenAL)
+    else ()
+        # fallback: import library do SDK Windows (quando existir)
+        target_link_libraries(SoundEngine PUBLIC openal32)
+    endif ()
+elseif (WOWDECOMP_AUDIO_BACKEND STREQUAL "none")
+    target_compile_definitions(SoundEngine PUBLIC WOWDECOMP_AUDIO_NONE=1)
+endif ()
