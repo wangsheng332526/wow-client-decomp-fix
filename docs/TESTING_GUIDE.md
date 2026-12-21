@@ -142,4 +142,4 @@ When adding new functionality:
 2. **SonarQube analysis**: Quality gate evaluates coverage and issues
 3. **Automatic tagging**: If CI passes and >= 98% coverage, version.yml creates tag
 4. **Release**: Release workflow packages and publishes
-5. **Monitor**: Check SonarQube dashboard at `https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client`
+5. **Monitor**: Check SonarQube dashboard at `https://sonarqube.us/dashboard?id=wow-client_wow-client-decomp`

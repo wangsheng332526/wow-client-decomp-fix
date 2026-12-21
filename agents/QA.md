@@ -25,7 +25,7 @@
 
 ### SonarQube Dashboard
 ```yaml
-projectKey: wow-client_wow-3.3.5a-client
+projectKey: wow-client_wow-client-decomp
 host: https://sonarqube.us
 qualityGate: wait=true, timeout=300s
 ```

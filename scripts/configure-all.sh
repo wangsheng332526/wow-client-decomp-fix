@@ -4,7 +4,7 @@
 
 set -e
 
-REPO="wow-client/wow-3.3.5a-client"
+REPO="wow-client/wow-client-decomp"
 MAIN_BRANCH="main"
 
 echo "=========================================="

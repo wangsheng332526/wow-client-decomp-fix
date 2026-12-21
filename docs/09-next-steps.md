@@ -2,7 +2,7 @@
 
 ## Status: ✅ RESULTADOS OBTIDOS + CI DESTEMPORADO (2026-12-21)
 
-SonarQube (sonarqube.us, projeto `wow-client_wow-3.3.5a-client`): 6182 bugs,
+SonarQube (sonarqube.us, projeto `wow-client_wow-client-decomp`): 6182 bugs,
 249 vulnerabilities, 1365 code smells; coverage ausente (job SonarQube do CI
 #50130107882 falhava antes de gerar cobertura — ver abaixo).
 
@@ -27,7 +27,7 @@ CI só roda de novo se o remoto for restaurado/forkado.
 ### Quando o CI terminar, executar:
 ```bash
 # Verificar status na aba Actions do GitHub
-# Acessar https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client
+# Acessar https://sonarqube.us/dashboard?id=wow-client_wow-client-decomp
 ```
 
 ### Métricas a obter:

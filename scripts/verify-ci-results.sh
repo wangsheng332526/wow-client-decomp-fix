@@ -4,8 +4,8 @@
 
 set -e
 
-REPO="wow-client/wow-3.3.5a-client"
-SONAR_URL="https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client"
+REPO="wow-client/wow-client-decomp"
+SONAR_URL="https://sonarqube.us/dashboard?id=wow-client_wow-client-decomp"
 
 echo "=========================================="
 echo "CTO Verification - CI/CD Pipeline Results"

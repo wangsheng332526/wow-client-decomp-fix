@@ -30,7 +30,7 @@ Reconstrução do cliente **World of Warcraft 3.3.5a (build 12340)** em C++, par
 
 ## Qualidade do Código
 
-[![SonarQube](https://sonarqube.us/api/badges/global_report?projectKey=wow-client_wow-3.3.5a-client)](https://sonarqube.us/dashboard?id=wow-client_wow-3.3.5a-client)
+[![SonarQube](https://sonarqube.us/api/badges/global_report?projectKey=wow-client_wow-client-decomp)](https://sonarqube.us/dashboard?id=wow-client_wow-client-decomp)
 
 O projeto é analisado automaticamente via GitHub Actions com foco em **TOLERÂNCIA ZERO**.
 
