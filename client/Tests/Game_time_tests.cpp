@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include <cstring>
 #include "WoW/Source/Game/GameTime.h"
-#include "WoW/Source/Game/ClientGameTime.h"
 #include "WoW/Source/Game/ValidateName.h"
 
 // ============================================================================

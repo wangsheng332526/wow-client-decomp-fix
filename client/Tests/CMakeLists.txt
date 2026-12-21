@@ -25,12 +25,18 @@ add_executable(wow_tests
     WowSvcs_tests.cpp
     Base_tests.cpp
     Movement_tests.cpp
+    TestStubs.cpp
 )
 
 target_include_directories(wow_tests PRIVATE
     ${CMAKE_SOURCE_DIR}
 )
 
+# Subconjunto original + provedores dos simbolos que Base/WowServices/
+# ObjectAlloc referenciam e ninguem resolvia (SMemAlloc/SCritSect/SARC4
+# do Storm). Nao linkar o conjunto inteiro do WowClient: Tempest duplica
+# Clamp (Base) e varias libs referenciam globais definidos apenas nas
+# fontes do executavel (WoW/Source/*.cpp), ex. s_locale.
 target_link_libraries(wow_tests PRIVATE
     GTest::gtest_main
     GTest::gtest
@@ -43,25 +49,19 @@ target_link_libraries(wow_tests PRIVATE
     WowSvcs
     ObjectAlloc
     Services
+    Storm
+    BlizzardCore
+    Os
 )
 
 # Habilitar cobertura para SonarQube (MSVC)
+# /Od /Zi (compile) e /DEBUG:FULL /PROFILE (link) ja vem das opcoes de
+# diretorio do CMakeLists pai; /PROFILE e opcao de linker (como compile
+# option o cl gera D9002). Sem _DEBUG aqui: ele muda _ITERATOR_DEBUG_LEVEL/
+# RuntimeLibrary dos objetos de teste e quebra o link (LNK2038) contra as
+# libs e o gtest, compilados no runtime padrao Release (/MT).
 if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
-    # Flags para cobertura MSVC
-    target_compile_options(wow_tests PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
     target_link_options(wow_tests PRIVATE /PROFILE)
-    target_compile_definitions(wow_tests PRIVATE _DEBUG)
-    
-    # Cobertura para todas as bibliotecas testadas
-    target_compile_options(Base PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(WowServices PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(WorldClient PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(Game PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(Net PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(Object PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(WowSvcs PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(ObjectAlloc PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-    target_compile_options(Services PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
 endif()
 
 include(GoogleTest)

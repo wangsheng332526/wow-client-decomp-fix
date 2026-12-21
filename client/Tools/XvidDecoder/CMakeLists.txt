@@ -24,7 +24,10 @@ target_link_libraries(XvidDecoder
         ${CMAKE_SOURCE_DIR}/ThirdParty/xvidcore/lib/x64/libxvidcore.lib
 )
 
+# libxvidcore prebuilt e /MD (importa __imp_fopen etc.): forcar /MD em
+# todas as configs. Antes era so $<$<CONFIG:Debug>:/MD>, entao Release e
+# Coverage (config single nao-Debug) linkavam /MT e falhavam (LNK2019).
 target_compile_options(XvidDecoder
     PRIVATE
-        $<$<CONFIG:Debug>:/MD>
+        /MD
 )

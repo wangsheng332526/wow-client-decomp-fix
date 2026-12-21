@@ -17,7 +17,8 @@ concurrency:
 jobs:
   check-quality:
     name: Quality Gate Check
-    needs: [build, sonarqube]
+    # Sem needs: [build, sonarqube] (jobs inexistentes neste workflow ->
+    # "workflow file issue"). O gate e o proprio workflow_run do CI.
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     outputs:

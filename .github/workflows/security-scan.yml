@@ -17,7 +17,9 @@ concurrency:
 jobs:
   security-scan:
     name: Security Scan
-    needs: [build, sonarqube]
+    # Sem needs: [build, sonarqube] (jobs inexistentes neste workflow ->
+    # "workflow file issue"). O gate e o workflow_run do CI abaixo.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: windows-2022
     steps:
       - name: Checkout

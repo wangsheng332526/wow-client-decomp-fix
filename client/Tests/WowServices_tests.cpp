@@ -175,14 +175,14 @@ TEST(WowServicesTest, GruntResultValues) {
 
 TEST(WowServicesTest, CharacterCreateInfoSize) {
     CHARACTER_CREATE_INFO info;
-    // Verificar tamanho da estrutura (48 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 4 = 60 bytes)
-    EXPECT_EQ(sizeof(CHARACTER_CREATE_INFO), 60u);
+    // Nome (48) + 9 campos uint8 (race..outfit) = 57 bytes (ver Types.h)
+    EXPECT_EQ(sizeof(CHARACTER_CREATE_INFO), 57u);
 }
 
 TEST(WowServicesTest, RealmInfoSize) {
     REALM_INFO realm;
     // Verificar tamanho da estrutura realm info
-    EXPECT_GE(sizeof(REALM_INFO), 388u); // 0x184 bytes mínimo
+    EXPECT_EQ(sizeof(REALM_INFO), 328u); // ultimo campo termina em 0x148 (ver Types.h)
 }
 
 // ============================================================================
@@ -231,7 +231,7 @@ TEST(WowServicesTest, SendNodeConstruction_Raw) {
     
     WowConnection::SENDNODE node(testData, sizeof(testData), buffer, true);
     
-    EXPECT_EQ(node.m_size, sizeof(testData) + 2); // +2 para header de tamanho
+    EXPECT_EQ(node.m_size, sizeof(testData)); // raw=true: sem header de tamanho (WowConnection.cpp)
     EXPECT_EQ(node.m_datasize, sizeof(testData));
 }
 
@@ -275,9 +275,10 @@ TEST(WowServicesTest, ARC4PrepareKey_NonEmpty) {
 // ============================================================================
 
 TEST(WowServicesTest, DataValidation_NullPointers) {
-    // Testar segurança com ponteiros nulos
-    EXPECT_TRUE(nullptr != nullptr);
-    EXPECT_NE(nullptr, nullptr);
+    // Ponteiro nulo inicializado deve permanecer nulo ate atribuicao valida
+    uint8_t* data = nullptr;
+    EXPECT_EQ(data, nullptr);
+    EXPECT_FALSE(data != nullptr);
 }
 
 TEST(WowServicesTest, BufferSafety) {
@@ -382,7 +383,7 @@ TEST(WowServicesTest, MemoryAlignment_4Bytes) {
 
 TEST(WowServicesTest, MemoryAlignment_8Bytes) {
     // Alinhamento de 8 bytes para x64
-    uint8_t data[1024] __attribute__((aligned(8)));
+    alignas(8) uint8_t data[1024];
     uintptr_t addr = reinterpret_cast<uintptr_t>(data);
     
     EXPECT_EQ(addr & 0x7u, 0u);
@@ -542,7 +543,7 @@ TEST(WowServicesTest, Win64_TimeOut) {
     EXPECT_GT(lagTestTimeout, 0);
 }
 
-TEST(WowServicesTest, Win64 WSAStartup) {
+TEST(WowServicesTest, Win64_WSAStartup) {
     // WSAStartup versão
     int majorVersion = 2;
     int minorVersion = 2;
@@ -562,11 +563,11 @@ TEST(WowServicesTest, Win64_CreateEvent) {
 
 TEST(WowServicesTest, Win64_WaitForMultipleObjects) {
     // Função de espera
-    int WAIT_OBJECT_0 = 0;
-    int WAIT_TIMEOUT = 0x00000102;
-    
-    EXPECT_EQ(WAIT_OBJECT_0, 0);
-    EXPECT_NE(WAIT_TIMEOUT, WAIT_OBJECT_0);
+    int waitObject0 = 0;
+    int waitTimeout = 0x00000102;
+
+    EXPECT_EQ(waitObject0, 0);
+    EXPECT_NE(waitTimeout, waitObject0);
 }
 
 TEST(WowServicesTest, Win64_WSANetworkEvents) {

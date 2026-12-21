@@ -72,6 +72,16 @@ if (EXISTS ${CMAKE_SOURCE_DIR}/ThirdParty/CMakeLists.txt)
     add_subdirectory(ThirdParty)
 endif ()
 
+# Cobertura MSVC (job SonarQube do CI): opcoes de diretorio, herdadas por
+# todos os subdiretorios adicionados abaixo (incl. Tests). Nao usar foreach
+# sobre get_cmake_property(TARGETS): no diretorio raiz ela retorna NOTFOUND
+# (targets de subdiretorios nao sao listados) e target_compile_options
+# aborta o configure com "target NOTFOUND".
+if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
+    add_compile_options(/Od /Zi)
+    add_link_options(/DEBUG:FULL /PROFILE)
+endif ()
+
 add_subdirectory(Engine/Source/BLPFile)
 add_subdirectory(Engine/Source/Base)
 add_subdirectory(Engine/Source/BlizzardCore)
@@ -134,20 +144,11 @@ foreach (target Wow WowClient MapViewer M2Viewer GxTest MpqTest BlpTest DbcTest 
     endif ()
 endforeach ()
 
-# Cobertura de código para todas as bibliotecas (MSVC)
-if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
-    # Aplica flags de cobertura a todos os targets
-    get_cmake_property(all_targets TARGETS)
-    foreach(target ${all_targets})
-        if (NOT TARGET ${target} STREQUAL "googletest" AND NOT TARGET ${target} STREQUAL "gtest" AND NOT TARGET ${target} STREQUAL "gtest_main")
-            target_compile_options(${target} PRIVATE /Od /Zi /DEBUG:FULL /PROFILE)
-            target_link_options(${target} PRIVATE /PROFILE)
-        endif()
-    endforeach()
-endif()
-
 # Testes de unidade (obrigatórios para coverage de 98%+)
 if (ENABLE_TESTS)
+    # enable_testing no diretorio raiz: sem isto o CTestTestfile fica so em
+    # Tests/ e `ctest` na raiz da build nao encontra teste nenhum.
+    enable_testing()
     add_subdirectory(Tests)
 endif ()
 

@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 #include <cstring>
-#include "WoW/Source/WorldClient/WowConnection.h"
 #include "WoW/Source/WowServices/Types.h"
 
 // ============================================================================
