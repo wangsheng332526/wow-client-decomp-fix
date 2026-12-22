@@ -27,7 +27,11 @@
 #include "Engine/Source/BlizzardCore/Source/System/Process/Process.h"
 #include "Engine/Source/BlizzardCore/Source/System/String/Path.h"
 #include "Engine/Source/BlizzardCore/Source/System/String/String.h"
+#include "Engine/Source/BlizzardCore/Source/System/String/String.h"
 #include "Engine/Source/Storm/H/storm.h"
+
+// HARDENING: limite máximo para tabelas de hash (valores maiores indicam arquivo corrompido/malicioso)
+static const uint32_t MAX_HASH_TABLE_SIZE = 65536;
 
 // STATIC: 0x00AB7B8C
 Blizzard::Lock::Atomic System_SFile::s_nextArchiveId = { static_cast<int32_t>(0x80000000) };
@@ -635,6 +639,11 @@ bool Blizzard::Mopaq::SFileAuthenticateArchiveEx(System_SFile::ARCHIVEREC* handl
         return false;
     }
 
+    // HARDENING (#62): limitar signatureSize ao buffer[65536]
+    if (signatureSize > sizeof(buffer)) {
+        signatureSize = sizeof(buffer);
+    }
+
     SSignatureVerifyStream_ProvideData(token, buffer, signatureSize);
 
     if (SSignatureVerifyStream_Finish(token, modulus, exponent)) {
@@ -1183,6 +1192,12 @@ void System_SFile::ARCHIVEREC::InitializeTables() {
     }
 
     HASHENTRY zero = {};
+
+    // HARDENING (#62): validar hashTableSize antes de resize/allocation
+    if (!this->m_header.m_hashTableSize || this->m_header.m_hashTableSize > MAX_HASH_TABLE_SIZE) {
+        goto hashError;
+    }
+
     this->m_hashTable.resize(this->m_header.m_hashTableSize, zero);
 
     uint32_t hashSize;
