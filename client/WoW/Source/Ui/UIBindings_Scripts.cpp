@@ -381,11 +381,17 @@ static int32_t Script_SetBindingSpell(lua_State* L) {
 
     CGUIBindings* bindings = CGUIBindings::s_bindings;
     const char* argument = lua_tolstring(L, 2, nullptr);
-    size_t length = SStrLen(argument) + 7;
-    char* command = static_cast<char*>(alloca(length));
-    SStrPrintf(command, length, "SPELL %s", argument);
+    if (!argument) { luaL_error(L, "Usage: SetBindingSpell(key, spellname)"); return 0; }
+    size_t argLen = SStrLen(argument);
+    if (argLen > 512) { argLen = 512; }
+    size_t length = argLen + 8;
+    char* command = static_cast<char*>(SMemAlloc(static_cast<uint32_t>(length), __FILE__, __LINE__, 0x0));
+    if (!command) { return 0; }
+    SStrPrintf(command, length, "SPELL %.*s", static_cast<int>(argLen), argument);
 
-    if (bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command)) {
+    bool bound = bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command);
+    SMemFree(command, __FILE__, __LINE__, 0x0);
+    if (bound) {
         FrameScript_SignalEvent(SCRIPT_EVENT_UPDATE_BINDINGS, nullptr);
         lua_pushnumber(L, 1.0);
     } else {
@@ -415,11 +421,16 @@ static int32_t Script_SetBindingItem(lua_State* L) {
 
     CGUIBindings* bindings = CGUIBindings::s_bindings;
     const char* argument = lua_tolstring(L, 2, nullptr);
-    size_t length = SStrLen(argument) + 7;
-    char* command = static_cast<char*>(alloca(length));
-    SStrPrintf(command, length, "ITEM %s", argument);
+    if (!argument) { luaL_error(L, "Usage: SetBindingItem(key, itemname)"); return 0; }
+    size_t argLen = SStrLen(argument); if (argLen > 512) { argLen = 512; }
+    size_t length = argLen + 6;
+    char* command = static_cast<char*>(SMemAlloc(static_cast<uint32_t>(length), __FILE__, __LINE__, 0x0));
+    if (!command) { return 0; }
+    SStrPrintf(command, length, "ITEM %.*s", static_cast<int>(argLen), argument);
 
-    if (bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command)) {
+    bool bound = bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command);
+    SMemFree(command, __FILE__, __LINE__, 0x0);
+    if (bound) {
         FrameScript_SignalEvent(SCRIPT_EVENT_UPDATE_BINDINGS, nullptr);
         lua_pushnumber(L, 1.0);
     } else {
@@ -449,11 +460,16 @@ static int32_t Script_SetBindingMacro(lua_State* L) {
 
     CGUIBindings* bindings = CGUIBindings::s_bindings;
     const char* argument = lua_tolstring(L, 2, nullptr);
-    size_t length = SStrLen(argument) + 7;
-    char* command = static_cast<char*>(alloca(length));
-    SStrPrintf(command, length, "MACRO %s", argument);
+    if (!argument) { luaL_error(L, "Usage: SetBindingMacro(key, macro)"); return 0; }
+    size_t argLen = SStrLen(argument); if (argLen > 512) { argLen = 512; }
+    size_t length = argLen + 7;
+    char* command = static_cast<char*>(SMemAlloc(static_cast<uint32_t>(length), __FILE__, __LINE__, 0x0));
+    if (!command) { return 0; }
+    SStrPrintf(command, length, "MACRO %.*s", static_cast<int>(argLen), argument);
 
-    if (bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command)) {
+    bool bound = bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command);
+    SMemFree(command, __FILE__, __LINE__, 0x0);
+    if (bound) {
         FrameScript_SignalEvent(SCRIPT_EVENT_UPDATE_BINDINGS, nullptr);
         lua_pushnumber(L, 1.0);
     } else {
@@ -484,16 +500,18 @@ static int32_t Script_SetBindingClick(lua_State* L) {
     CGUIBindings* bindings = CGUIBindings::s_bindings;
     const char* button = lua_tolstring(L, 2, nullptr);
     const char* mouseButton = lua_tolstring(L, 3, nullptr);
+    if (!button) { luaL_error(L, "Usage: SetBindingClick(key, buttonName)"); return 0; }
+    if (!mouseButton) { mouseButton = "LeftButton"; }
+    size_t bLen = SStrLen(button); if (bLen > 256) { bLen = 256; }
+    size_t mLen = SStrLen(mouseButton); if (mLen > 64) { mLen = 64; }
+    size_t length = bLen + mLen + 8;
+    char* command = static_cast<char*>(SMemAlloc(static_cast<uint32_t>(length), __FILE__, __LINE__, 0x0));
+    if (!command) { return 0; }
+    SStrPrintf(command, length, "CLICK %.*s:%.*s", static_cast<int>(bLen), button, static_cast<int>(mLen), mouseButton);
 
-    if (!mouseButton) {
-        mouseButton = "LeftButton";
-    }
-
-    size_t length = SStrLen(button) + SStrLen(mouseButton) + 8;
-    char* command = static_cast<char*>(alloca(length));
-    SStrPrintf(command, length, "CLICK %s:%s", button, mouseButton);
-
-    if (bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command)) {
+    bool bound = bindings->Bind(BINDING_SET_CURRENT, mode, lua_tolstring(L, 1, nullptr), command);
+    SMemFree(command, __FILE__, __LINE__, 0x0);
+    if (bound) {
         FrameScript_SignalEvent(SCRIPT_EVENT_UPDATE_BINDINGS, nullptr);
         lua_pushnumber(L, 1.0);
     } else {
@@ -521,11 +539,15 @@ static int32_t Script_SetOverrideBindingSpell(lua_State* L) {
 
     CGUIBindings* bindings = CGUIBindings::s_bindings;
     const char* argument = lua_tolstring(L, 4, nullptr);
-    size_t length = SStrLen(argument) + 7;
-    char* command = static_cast<char*>(alloca(length));
-    SStrPrintf(command, length, "SPELL %s", argument);
+    if (!argument) { return 0; }
+    size_t argLen = SStrLen(argument); if (argLen > 512) { argLen = 512; }
+    size_t length = argLen + 8;
+    char* command = static_cast<char*>(SMemAlloc(static_cast<uint32_t>(length), __FILE__, __LINE__, 0x0));
+    if (!command) { return 0; }
+    SStrPrintf(command, length, "SPELL %.*s", static_cast<int>(argLen), argument);
     const char* key = lua_tolstring(L, 3, nullptr);
     bindings->SetOverrideBinding(owner, StringToBOOL(L, 2, 0), key, command, true);
+    SMemFree(command, __FILE__, __LINE__, 0x0);
     return 0;
 }
 
@@ -547,11 +569,15 @@ static int32_t Script_SetOverrideBindingItem(lua_State* L) {
 
     CGUIBindings* bindings = CGUIBindings::s_bindings;
     const char* argument = lua_tolstring(L, 4, nullptr);
-    size_t length = SStrLen(argument) + 7;
-    char* command = static_cast<char*>(alloca(length));
-    SStrPrintf(command, length, "ITEM %s", argument);
+    if (!argument) { return 0; }
+    size_t argLen = SStrLen(argument); if (argLen > 512) { argLen = 512; }
+    size_t length = argLen + 6;
+    char* command = static_cast<char*>(SMemAlloc(static_cast<uint32_t>(length), __FILE__, __LINE__, 0x0));
+    if (!command) { return 0; }
+    SStrPrintf(command, length, "ITEM %.*s", static_cast<int>(argLen), argument);
     const char* key = lua_tolstring(L, 3, nullptr);
     bindings->SetOverrideBinding(owner, StringToBOOL(L, 2, 0), key, command, true);
+    SMemFree(command, __FILE__, __LINE__, 0x0);
     return 0;
 }
 
@@ -600,16 +626,17 @@ static int32_t Script_SetOverrideBindingClick(lua_State* L) {
     CGUIBindings* bindings = CGUIBindings::s_bindings;
     const char* button = lua_tolstring(L, 4, nullptr);
     const char* mouseButton = lua_tolstring(L, 5, nullptr);
-
-    if (!mouseButton) {
-        mouseButton = "LeftButton";
-    }
-
-    size_t length = SStrLen(button) + SStrLen(mouseButton) + 8;
-    char* command = static_cast<char*>(alloca(length));
-    SStrPrintf(command, length, "CLICK %s:%s", button, mouseButton);
+    if (!button) { return 0; }
+    if (!mouseButton) { mouseButton = "LeftButton"; }
+    size_t bLen = SStrLen(button); if (bLen > 256) { bLen = 256; }
+    size_t mLen = SStrLen(mouseButton); if (mLen > 64) { mLen = 64; }
+    size_t length = bLen + mLen + 8;
+    char* command = static_cast<char*>(SMemAlloc(static_cast<uint32_t>(length), __FILE__, __LINE__, 0x0));
+    if (!command) { return 0; }
+    SStrPrintf(command, length, "CLICK %.*s:%.*s", static_cast<int>(bLen), button, static_cast<int>(mLen), mouseButton);
     const char* key = lua_tolstring(L, 3, nullptr);
     bindings->SetOverrideBinding(owner, StringToBOOL(L, 2, 0), key, command, true);
+    SMemFree(command, __FILE__, __LINE__, 0x0);
     return 0;
 }
 

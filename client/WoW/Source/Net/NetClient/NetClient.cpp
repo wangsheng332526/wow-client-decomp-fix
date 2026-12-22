@@ -324,8 +324,11 @@ void NetClient::GetNetStats(float& bytesIn, float& bytesOut, uint32_t& latency) 
     this->m_pingLock.Enter();
 
     double elapsed = (OsGetAsyncTimeMs() - this->m_connectedTimestamp) * 0.001;
-    bytesIn = this->m_bytesReceived * 0.0009765625 / elapsed;
-    bytesOut = 0.0009765625 * this->m_bytesSent / elapsed;
+    if (elapsed <= 0.0) {
+        elapsed = 0.001;
+    }
+    bytesIn = static_cast<float>(this->m_bytesReceived * 0.0009765625 / elapsed);
+    bytesOut = static_cast<float>(0.0009765625 * this->m_bytesSent / elapsed);
 
     uint32_t count = 0;
     uint32_t total = 0;

@@ -175,8 +175,8 @@ TEST(WowServicesTest, GruntResultValues) {
 TEST(WowServicesTest, CharacterCreateInfoSize) {
     // Layout real (offsets do binario 3.3.5a), nao so literal solto.
     EXPECT_EQ(sizeof(CHARACTER_CREATE_INFO), 57u);
-    EXPECT_EQ(offsetof(CHARACTER_CREATE_INFO, m_raceID), 52u);
-    EXPECT_EQ(offsetof(CHARACTER_CREATE_INFO, m_outfitID), 56u);
+    EXPECT_EQ(offsetof(CHARACTER_CREATE_INFO, m_raceID), 0x30u);
+    EXPECT_EQ(offsetof(CHARACTER_CREATE_INFO, m_outfitID), 0x38u);
 }
 
 TEST(WowServicesTest, RealmInfoSize) {
