@@ -515,6 +515,12 @@ void DBCache<T, TKey, THashKey>::AddItems(CDataStore* msg, bool single) {
 
     do {
         bool denied = false;
+
+        // HARDENING (#73): verificar espaco restante antes de ler id
+        if ((msg->m_size - msg->m_read) < static_cast<int32_t>(sizeof(uint32_t))) {
+            return;
+        }
+
         uint32_t id;
         msg->Get(id);
 
