@@ -119,7 +119,9 @@ void WowClientDB_Common<T>::Load(const char* file, int32_t line) {
         SErrDisplayAppFatalCustom(0x85100079, "Unable to read record count from %s", T::GetFilename());
     }
 
-    if (!this->m_numRecords) {
+    // HARDENING: contagem vem do arquivo; negativo virava alocacao gigante e
+    // um valor absurdo esgotava a memoria. Rejeita fora de uma faixa plausivel.
+    if (this->m_numRecords <= 0 || this->m_numRecords > 0x1000000) {
         SFileCloseFile(f);
         return;
     }
@@ -208,8 +210,16 @@ void WowClientDB<T>::LoadRecords(SFileImpl* f, const char* file, int32_t line) {
         this->m_minID = id < this->m_minID ? id : this->m_minID;
     }
 
-    this->m_recordsById = new (__FILE__, __LINE__) T*[this->m_maxID - this->m_minID + 1];
-    memset(this->m_recordsById, 0, sizeof(T*) * (this->m_maxID - this->m_minID + 1));
+    // HARDENING: o intervalo de ids vem do arquivo; em 32 bits 'max - min + 1'
+    // podia overflowar para negativo (new[] gigante) - calcula em 64 bits e limita.
+    int64_t indexCount = static_cast<int64_t>(this->m_maxID) - static_cast<int64_t>(this->m_minID) + 1;
+
+    if (indexCount <= 0 || indexCount > 0x1000000) {
+        return;
+    }
+
+    this->m_recordsById = new (__FILE__, __LINE__) T*[static_cast<size_t>(indexCount)];
+    memset(this->m_recordsById, 0, sizeof(T*) * static_cast<size_t>(indexCount));
 
     for (int32_t i = 0; i < this->m_numRecords; i++) {
         if constexpr (T::s_generatedID) {
@@ -313,6 +323,10 @@ void WowClientDB_RLE<T>::LoadRecords(SFileImpl* f, const char* file, int32_t lin
 
     if (!g_clientDbPerformCompress) {
         this->m_data = static_cast<T*>(SMemAlloc(sizeof(T) * this->m_numRecords, file, line, 0));
+
+        if (!this->m_data) {
+            return;
+        }
     }
 
     for (int32_t i = 0; i < this->m_numRecords; i++) {
@@ -340,13 +354,31 @@ void WowClientDB_RLE<T>::LoadRecords(SFileImpl* f, const char* file, int32_t lin
         }
     }
 
-    T** index = static_cast<T**>(SMemAlloc(sizeof(T*) * this->m_numRecords + sizeof(T*) * (this->m_maxID - this->m_minID) + sizeof(T*), file, line, 0));
+    // HARDENING: intervalo de ids em 64 bits; antes 'sizeof(T*) * (max - min)'
+    // podia overflowar/negativar e o memset usava tamanho inconsistente.
+    int64_t indexCount = static_cast<int64_t>(this->m_maxID) - static_cast<int64_t>(this->m_minID) + 1;
+
+    if (indexCount <= 0 || indexCount > 0x1000000) {
+        return;
+    }
+
+    T** index = static_cast<T**>(SMemAlloc(sizeof(T*) * this->m_numRecords + sizeof(T*) * indexCount, file, line, 0));
+
+    if (!index) {
+        return;
+    }
+
     this->m_records = index;
     this->m_recordsById = &index[this->m_numRecords];
-    memset(this->m_recordsById, 0, sizeof(T*) * (this->m_maxID - this->m_minID) + sizeof(T*));
+    memset(this->m_recordsById, 0, sizeof(T*) * indexCount);
 
     if (g_clientDbPerformCompress) {
         this->m_data = static_cast<T*>(SMemAlloc(compressedSize, file, line, 0));
+
+        if (!this->m_data) {
+            return;
+        }
+
         SFile::SetFilePointer(f, 20, nullptr, 0);
 
         uint8_t* dst = reinterpret_cast<uint8_t*>(this->m_data);
