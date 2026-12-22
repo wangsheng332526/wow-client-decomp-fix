@@ -104,6 +104,11 @@ if (CMAKE_SIZEOF_VOID_P EQUAL 4)
     target_sources(fmodex PRIVATE ${FMODEX_ASM_OBJECTS})
 endif ()
 
+# Backend de audio selecionavel: fmod (padrao), openal ou none.
+# Ver docs/12-substituicao-dlls-proprietarias.md.
+set(WOWDECOMP_AUDIO_BACKEND "fmod" CACHE STRING "Audio backend: fmod, openal or none")
+set_property(CACHE WOWDECOMP_AUDIO_BACKEND PROPERTY STRINGS fmod openal none)
+
 file(GLOB SOUNDENGINE_SOURCES CONFIGURE_DEPENDS "*.cpp")
 
 add_library(SoundEngine STATIC
@@ -118,21 +123,19 @@ target_include_directories(SoundEngine
 # Restaura para o codigo proprio do SoundEngine (fmodex ja foi definido acima).
 target_compile_definitions(SoundEngine PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
-# Backend de audio selecionavel: fmod (padrao), openal ou none.
-# Ver docs/12-substituicao-dlls-proprietarias.md.
-set(WOWDECOMP_AUDIO_BACKEND "fmod" CACHE STRING "Audio backend: fmod, openal or none")
-set_property(CACHE WOWDECOMP_AUDIO_BACKEND PROPERTY STRINGS fmod openal none)
+target_link_libraries(SoundEngine
+    PUBLIC
+        Storm
+)
+
+# HARDENING (#101): validar valor do backend
 if (NOT WOWDECOMP_AUDIO_BACKEND STREQUAL "fmod"
     AND NOT WOWDECOMP_AUDIO_BACKEND STREQUAL "openal"
     AND NOT WOWDECOMP_AUDIO_BACKEND STREQUAL "none")
     message(FATAL_ERROR "WOWDECOMP_AUDIO_BACKEND invalido: '${WOWDECOMP_AUDIO_BACKEND}' (use fmod, openal ou none)")
 endif ()
 
-target_link_libraries(SoundEngine
-    PUBLIC
-        Storm
-)
-
+# HARDENING (#101): fmodex soh linkado quando backend for fmod
 if (WOWDECOMP_AUDIO_BACKEND STREQUAL "fmod")
     target_link_libraries(SoundEngine PUBLIC fmodex)
 elseif (WOWDECOMP_AUDIO_BACKEND STREQUAL "openal")
