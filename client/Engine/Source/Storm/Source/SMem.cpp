@@ -39,6 +39,12 @@ static void FatalError(size_t bytes, const char* filename, int32_t linenumber) {
 // VERIFY: a5777d4c auto
 // OFFSET: 0x0076E540
 void* STORMAPI SMemAlloc(size_t bytes, const char* filename, int32_t linenumber, uint32_t flags) {
+    // HARDENING (#64): checar overflow antes do alinhamento
+    if (bytes > SIZE_MAX - 7) {
+        FatalError(bytes, filename, linenumber);
+        return nullptr;
+    }
+
     size_t size = (bytes + 7) & ~static_cast<size_t>(7);
     void* ptr = (flags & SMEM_FLAG_ZEROMEMORY) ? calloc(1, size) : malloc(size);
 
