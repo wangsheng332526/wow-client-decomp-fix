@@ -886,16 +886,20 @@ void CM2Shared::ConvertTextureValuesToCombos() {
         SIMD::FreeA16(this->m_data);
         this->m_data = data;
         this->m_fileSize = size + comboBytes + transformBytes;
-        uint8_t* tail = reinterpret_cast<uint8_t*>(data) + size;
+    } else {
+        this->m_fileSize = (this->m_fileSize + 15) & ~15u;
+    }
 
-        if (comboBytes) {
-            data->m_textureCombos.Set(reinterpret_cast<uint16_t*>(tail));
-            tail += comboBytes;
-        }
+    uint8_t* tail = reinterpret_cast<uint8_t*>(this->m_data) + this->m_fileSize;
 
-        if (transformBytes) {
-            data->m_textureTransformCombos.Set(reinterpret_cast<uint16_t*>(tail));
-        }
+    // HARDENING (#60): sempre apontar para dentro do bloco corrente
+    if (comboBytes) {
+        tail -= comboBytes;
+        this->m_data->m_textureCombos.Set(reinterpret_cast<uint16_t*>(tail));
+    }
+
+    if (transformBytes) {
+        this->m_data->m_textureTransformCombos.Set(reinterpret_cast<uint16_t*>(tail));
     }
 #else
     if (combos.m_count > this->m_data->m_textureCombos.m_count) {
