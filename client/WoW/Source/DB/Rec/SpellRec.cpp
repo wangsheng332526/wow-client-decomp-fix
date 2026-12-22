@@ -1,6 +1,7 @@
 #include "WoW/Source/DB/Rec/SpellRec.h"
 #include "Engine/Source/BlizzardCore/SFile2-Core.h"
 #include "WoW/Source/Client.h"
+#include "WoW/Source/DB/WowClientDB.h"
 
 SpellRec::SpellRec() {
 }
@@ -369,10 +370,18 @@ bool SpellRec::Read(SFileImpl* file, const char* stringBuffer) {
     }
 
     if (stringBuffer) {
-        this->m_name = &stringBuffer[nameOffset[s_locale]];
-        this->m_nameSubtext = &stringBuffer[nameSubtextOffset[s_locale]];
-        this->m_description = &stringBuffer[descriptionOffset[s_locale]];
-        this->m_auraDescription = &stringBuffer[auraDescriptionOffset[s_locale]];
+        // HARDENING (#87): valida offsets contra o tamanho real da string table.
+        const uint32_t ss = g_clientDbStringTableSize;
+        auto safeStr = [&](uint32_t off) -> const char* {
+            if (off >= ss) {
+                return "";
+            }
+            return &stringBuffer[off];
+        };
+        this->m_name = safeStr(nameOffset[s_locale]);
+        this->m_nameSubtext = safeStr(nameSubtextOffset[s_locale]);
+        this->m_description = safeStr(descriptionOffset[s_locale]);
+        this->m_auraDescription = safeStr(auraDescriptionOffset[s_locale]);
     } else {
         this->m_name = "";
         this->m_nameSubtext = "";

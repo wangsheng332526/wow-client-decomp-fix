@@ -9,6 +9,8 @@
 #include "Engine/Source/Storm/H/storm.h"
 
 extern int32_t g_clientDbPerformCompress;
+// HARDENING (#87): tamanho da string table do DB sendo carregado (uso sequencial).
+extern uint32_t g_clientDbStringTableSize;
 
 uint8_t* DecompressRow(const uint8_t* src, uint32_t size, uint8_t* dst);
 uint32_t CompressRow(const uint8_t* src, uint32_t size, uint8_t* dst);
@@ -154,6 +156,8 @@ void WowClientDB_Common<T>::Load(const char* file, int32_t line) {
 
     char* strings = static_cast<char*>(SMemAlloc(stringSize, file, line, 0));
     this->m_strings = strings;
+    // HARDENING (#87): exposto para validacao de offsets de string em Read().
+    g_clientDbStringTableSize = stringSize;
     this->m_maxID = 0;
     this->m_minID = 0xFFFFFFF;
 
