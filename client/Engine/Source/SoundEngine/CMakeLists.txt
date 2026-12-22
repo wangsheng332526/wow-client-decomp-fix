@@ -1,3 +1,6 @@
+# fmodex usa min/max do windows.h; remove NOMINMAX/LEAN_AND_MEAN no escopo do
+# diretorio (necessario para o alvo fmodex). O alvo SoundEngine re-adiciona
+# abaixo para nao poluir o proprio codigo (#100).
 get_directory_property(SOUNDENGINE_DEFINITIONS COMPILE_DEFINITIONS)
 list(REMOVE_ITEM SOUNDENGINE_DEFINITIONS WIN32_LEAN_AND_MEAN NOMINMAX)
 set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${SOUNDENGINE_DEFINITIONS}")
@@ -112,17 +115,27 @@ target_include_directories(SoundEngine
         ${CMAKE_SOURCE_DIR}
 )
 
-target_link_libraries(SoundEngine
-    PUBLIC
-        fmodex
-)
+# Restaura para o codigo proprio do SoundEngine (fmodex ja foi definido acima).
+target_compile_definitions(SoundEngine PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 # Backend de audio selecionavel: fmod (padrao), openal ou none.
 # Ver docs/12-substituicao-dlls-proprietarias.md.
 set(WOWDECOMP_AUDIO_BACKEND "fmod" CACHE STRING "Audio backend: fmod, openal or none")
 set_property(CACHE WOWDECOMP_AUDIO_BACKEND PROPERTY STRINGS fmod openal none)
+if (NOT WOWDECOMP_AUDIO_BACKEND STREQUAL "fmod"
+    AND NOT WOWDECOMP_AUDIO_BACKEND STREQUAL "openal"
+    AND NOT WOWDECOMP_AUDIO_BACKEND STREQUAL "none")
+    message(FATAL_ERROR "WOWDECOMP_AUDIO_BACKEND invalido: '${WOWDECOMP_AUDIO_BACKEND}' (use fmod, openal ou none)")
+endif ()
 
-if (WOWDECOMP_AUDIO_BACKEND STREQUAL "openal")
+target_link_libraries(SoundEngine
+    PUBLIC
+        Storm
+)
+
+if (WOWDECOMP_AUDIO_BACKEND STREQUAL "fmod")
+    target_link_libraries(SoundEngine PUBLIC fmodex)
+elseif (WOWDECOMP_AUDIO_BACKEND STREQUAL "openal")
     target_compile_definitions(SoundEngine PUBLIC WOWDECOMP_AUDIO_OPENAL=1)
     target_include_directories(SoundEngine PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/fmodex/lib/openal/include)
