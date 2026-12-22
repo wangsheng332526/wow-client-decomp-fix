@@ -258,7 +258,9 @@ WC_SEND_RESULT WowConnection::Send(uint8_t* data, int32_t size, bool raw) {
             if (sent < 0) {
                 if (WSAGetLastError() == WSAEWOULDBLOCK) {
                     sent = 0;
-                } else if (this->m_sendDepth < this->m_maxSendDepth) {
+                } else {
+                    // HARDENING: erro real. Antes, com a fila cheia, 'sent' negativo seguia
+                    // para data + sent (antes do buffer) e size - sent (maior que o buffer).
                     this->SetState(WOWC_DISCONNECTING);
                     this->m_lock.Leave();
                     return WC_SEND_ERROR;

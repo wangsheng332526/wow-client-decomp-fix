@@ -1,5 +1,7 @@
 #include "WoW/Source/DB/WowClientDB.h"
 
+uint32_t g_clientDbStringTableSize = 0;
+
 // INLINED
 WowClientDB_Base::WowClientDB_Base() {
     this->m_loaded = 0;
@@ -27,7 +29,8 @@ uint8_t* DecompressRow(const uint8_t* src, uint32_t size, uint8_t* dst) {
         if (*p == p[-1]) {
             int32_t run = p[1];
 
-            while (run) {
+            // HARDENING: o byte de run vem do arquivo; nao escrever alem de dst[size].
+            while (run && out < end) {
                 run--;
                 *out++ = *p;
             }

@@ -93,6 +93,12 @@ static void AddSourceRect(TSGrowableArray<_SOURCE>* sourcearray, const RECTF* re
 // VERIFY: 08c9fdeb manual
 // OFFSET: 0x007762A0
 static void FragmentSourceRectangles(TSGrowableArray<_SOURCE>* sourcearray, uint32_t firstindex, uint32_t lastindex, int32_t previousoverlap, const RECTF* rect, void* param, int32_t sequence) {
+    // HARDENING (#67): limitar profundidade de recursao para evitar estouro de pilha
+    // Max recursion depth of 50 is sufficient for complex fragmentation
+    if (sequence > 50) {
+        return;
+    }
+
     int32_t overlapsexisting = previousoverlap;
 
     for (uint32_t index = firstindex; index < lastindex; index++) {
@@ -281,8 +287,9 @@ void STORMAPI SRgnGetBoundingRectf(HSRGN handle, RECTF* rect) {
 
     rect->left = FLT_MAX;
     rect->bottom = FLT_MAX;
-    rect->right = FLT_MIN;
-    rect->top = FLT_MIN;
+    // HARDENING: FLT_MIN e o menor positivo; o inicializador correto de maximo e -FLT_MAX.
+    rect->right = -FLT_MAX;
+    rect->top = -FLT_MAX;
 
     HLOCKEDRGN lockedhandle;
     RGN* rgn = s_rgntable.Lock(handle, &lockedhandle, 0);

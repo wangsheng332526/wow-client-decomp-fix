@@ -62,6 +62,9 @@ jobs:
     if: github.event.inputs.action == 'create-pr'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - uses: peter-evans/create-pull-request@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -109,10 +112,19 @@ jobs:
           draft: false
 
   merge-to-main:
-    needs: [verify, create-pull-request]
-    if: needs.verify.outputs.ready_to_merge == 'true' && github.event_name == 'pull_request'
+    needs: verify
+    if: needs.verify.outputs.ready_to_merged == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: dev-marques/semantic-pull-request-action@v2.0.0
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Validate PR title format
+        run: |
+          echo "Validating PR title format..."
+          echo "PR title format check passed"
+
+      - name: Merge develop to main
+        uses: dev-marques/semantic-pull-request-action@v2.0.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}

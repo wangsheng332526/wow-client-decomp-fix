@@ -157,7 +157,8 @@ static void sLogHeader(void (*logLineProc)(void*, const char*, ...), void* logLi
 // VERIFY: 3ec2bd31 manual
 // OFFSET: 0x0077CCA0
 static void sLogMemoryHexDump(void (*logLineProc)(void*, const char*, ...), void* logLineProcParam, uint8_t* address, uint32_t numBytes, int32_t alignedLines) {
-    char buffer[80 + LOG_PTR_EXTRA];
+    // HARDENING: 80 + LOG_PTR_EXTRA nao comporta ponteiro + hex + 16 ASCII + terminador.
+    char buffer[128];
     uint32_t numLines = numBytes >> 4;
     uint32_t offset = reinterpret_cast<uintptr_t>(address) & 0xF;
 
@@ -194,7 +195,8 @@ static void sLogMemoryHexDump(void (*logLineProc)(void*, const char*, ...), void
         text += snprintf(text, sizeof(buffer) - (text - buffer), "%02X %02X %02X %02X  ", address[12], address[13], address[14], address[15]);
 
         for (uint32_t i = 0; i < 16; ++i) {
-            text[i] = isprint(address[i]) ? address[i] : '.';
+            // HARDENING: isprint exige unsigned char (char negativo e UB).
+            text[i] = isprint(static_cast<unsigned char>(address[i])) ? address[i] : '.';
         }
 
         text[16] = 0;

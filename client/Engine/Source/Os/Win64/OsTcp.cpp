@@ -355,8 +355,11 @@ void OsNet::SLTCPCONN::StartWriteAndLeaveLock(OUTPUT* output) {
 void OsNet::SLTCPCONN::ContinueRead() {
     uint32_t bytes = sizeof(this->m_data) - this->m_bytes;
 
-    if (bytes >= sizeof(this->m_data)) {
-        bytes = sizeof(this->m_data);
+    if (!bytes) {
+        // HARDENING: buffer cheio sem consumo. Antes forcava o tamanho cheio e o recv
+        // escrevia em &m_data[m_bytes] (fim do buffer). Fecha, como no caso de overflow.
+        this->Close();
+        return;
     }
 
     int32_t received = recv(this->m_sock, reinterpret_cast<char*>(&this->m_data[this->m_bytes]), bytes, 0);
@@ -416,6 +419,15 @@ void OsNet::TCPACCEPT::Init() {
 
             DWORD bytes;
 
+            // HARDENING (#53): validar ponteiro de extensao antes de chamar
+            if (!OsNet::TCPNET::s_AcceptEx) {
+                OsNet::TCPNET::LogWrite("AcceptEx extension not loaded");
+                closesocket(this->m_sock);
+                this->m_sock = INVALID_SOCKET;
+                this->m_lock.Leave();
+                return;
+            }
+
             if (!OsNet::TCPNET::s_AcceptEx(this->m_listen->m_sock, this->m_sock, this->m_addr, 0, sizeof(sockaddr_in) + 16, sizeof(sockaddr_in) + 16, &bytes, &this->m_overlap.m_overlapped) && WSAGetLastError() != WSA_IO_PENDING) {
                 OsNet::TCPNET::LogWrite(OsNet::OSNETERR_ACCEPTEXFAILED);
                 this->m_lock.Leave();
@@ -444,14 +456,20 @@ SOCKET OsNet::TCPACCEPT::Complete(NETCONNADDR* connAddr, int32_t makeSock) {
     SOCKET sock = this->m_sock;
 
     if (makeSock) {
-        sockaddr* selfAddr;
-        int selfSize;
-        sockaddr* peerAddr;
-        int peerSize;
-        OsNet::TCPNET::s_GetAcceptExSockaddrs(this->m_addr, 0, sizeof(sockaddr_in) + 16, sizeof(sockaddr_in) + 16, &selfAddr, &selfSize, &peerAddr, &peerSize);
-        connAddr->peerAddr = *reinterpret_cast<NETADDR*>(peerAddr);
-        connAddr->selfAddr = *reinterpret_cast<NETADDR*>(selfAddr);
-        setsockopt(sock, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, reinterpret_cast<const char*>(&this->m_listen->m_sock), sizeof(this->m_listen->m_sock));
+        // HARDENING (#53): validar ponteiro de extensao antes de chamar
+        if (!OsNet::TCPNET::s_GetAcceptExSockaddrs) {
+            closesocket(sock);
+            sock = INVALID_SOCKET;
+        } else {
+            sockaddr* selfAddr;
+            int selfSize;
+            sockaddr* peerAddr;
+            int peerSize;
+            OsNet::TCPNET::s_GetAcceptExSockaddrs(this->m_addr, 0, sizeof(sockaddr_in) + 16, sizeof(sockaddr_in) + 16, &selfAddr, &selfSize, &peerAddr, &peerSize);
+            connAddr->peerAddr = *reinterpret_cast<NETADDR*>(peerAddr);
+            connAddr->selfAddr = *reinterpret_cast<NETADDR*>(selfAddr);
+            setsockopt(sock, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, reinterpret_cast<const char*>(&this->m_listen->m_sock), sizeof(this->m_listen->m_sock));
+        }
     } else {
         closesocket(sock);
         sock = INVALID_SOCKET;
@@ -530,10 +548,16 @@ OS_SEND OsNet::TCPCONN::SendSync(const void* data, uint32_t bytes, uint32_t* byt
             }
 
             fd_set writefds;
-            writefds.fd_array[0] = this->m_sock;
-            writefds.fd_count = 1;
+            FD_ZERO(&writefds);
+            FD_SET(this->m_sock, &writefds);
 
             int32_t wait = startTime - OsGetAsyncTimeMs() + remaining;
+
+            // HARDENING (#51): clampar wait em 0 para evitar timeval invalido
+            if (wait < 0) {
+                wait = 0;
+            }
+
             timeval tv;
             tv.tv_sec = wait / 1000;
             tv.tv_usec = 1000 * (wait % 1000);
@@ -544,7 +568,11 @@ OS_SEND OsNet::TCPCONN::SendSync(const void* data, uint32_t bytes, uint32_t* byt
 
             remaining = startTime - OsGetAsyncTimeMs() + wait;
 
-            if (!FD_ISSET(this->m_sock, &writefds) && remaining < 0) {
+            if (remaining < 0) {
+                remaining = 0;
+            }
+
+            if (!FD_ISSET(this->m_sock, &writefds) && remaining <= 0) {
                 this->m_lock.Leave();
                 return OS_SEND_TIMEOUT;
             }
@@ -735,9 +763,15 @@ OsNet::OUTPUT* OsNet::TCPCONN::LockedEnqueue(const void* data, uint32_t bytes) {
         output->m_time = time;
         output->m_bytes = bytes;
         output->m_dataBytes = bytes > sizeof(this->m_data) ? bytes : sizeof(this->m_data);
+        // HARDENING (#52): checar alocacao antes do memcpy
         output->m_data = static_cast<uint8_t*>(SMemAlloc(output->m_dataBytes, __FILE__, __LINE__, 0));
-        memcpy(output->m_data, buffer, bytes);
-        this->m_outputList.LinkToTail(output);
+        if (!output->m_data) {
+            SMemFree(output, __FILE__, __LINE__, 0);
+            output = nullptr;
+        } else {
+            memcpy(output->m_data, buffer, bytes);
+            this->m_outputList.LinkToTail(output);
+        }
     }
 
     return output;

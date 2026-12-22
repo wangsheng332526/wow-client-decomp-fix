@@ -148,6 +148,11 @@ int32_t WDataStore::InternalFetchWrite(uint32_t pos, uint32_t bytes, uint8_t*& d
     if (size <= 0x300) {
         WDATASTOREBUFFER* buffer = s_smallBufferHeap->New();
 
+        if (!buffer) {
+            // HARDENING: New() pode falhar; antes memcpy/dados usavam nullptr + 1.
+            return 0;
+        }
+
         if (data) {
             memcpy(buffer + 1, data, alloc);
         }
@@ -158,6 +163,11 @@ int32_t WDataStore::InternalFetchWrite(uint32_t pos, uint32_t bytes, uint8_t*& d
     } else if (size <= 0x4000) {
         WDATASTOREBUFFER* buffer = s_largeBufferHeap->New();
 
+        if (!buffer) {
+            // HARDENING: New() pode falhar; antes memcpy/dados usavam nullptr + 1.
+            return 0;
+        }
+
         if (data) {
             memcpy(buffer + 1, data, alloc);
         }
@@ -167,6 +177,11 @@ int32_t WDataStore::InternalFetchWrite(uint32_t pos, uint32_t bytes, uint8_t*& d
         this->m_bufferObj = buffer;
     } else if (size <= 0x40040) {
         WDATASTOREBUFFER* buffer = s_superBufferHeap->New();
+
+        if (!buffer) {
+            // HARDENING: New() pode falhar; antes memcpy/dados usavam nullptr + 1.
+            return 0;
+        }
 
         if (data) {
             memcpy(buffer + 1, data, alloc);
@@ -212,17 +227,18 @@ int32_t WDataStore::InternalFetchWrite(uint32_t pos, uint32_t bytes, uint8_t*& d
 // VERIFY: 507026fb manual
 // OFFSET: 0x00466510
 void* WDataStore::AllocBuffer(uint32_t size) {
+    WDATASTOREBUFFER* buffer = nullptr;
+
     if (size <= 0x300) {
-        return s_smallBufferHeap->New() + 1;
+        buffer = s_smallBufferHeap->New();
+    } else if (size <= 0x4000) {
+        buffer = s_largeBufferHeap->New();
+    } else if (size <= 0x40040) {
+        buffer = s_superBufferHeap->New();
+    } else {
+        return SMemAlloc(size, __FILE__, __LINE__, 0);
     }
 
-    if (size <= 0x4000) {
-        return s_largeBufferHeap->New() + 1;
-    }
-
-    if (size <= 0x40040) {
-        return s_superBufferHeap->New() + 1;
-    }
-
-    return SMemAlloc(size, __FILE__, __LINE__, 0);
+    // HARDENING: New() pode falhar; nullptr + 1 gerava ponteiro nao nulo invalido.
+    return buffer ? buffer + 1 : nullptr;
 }

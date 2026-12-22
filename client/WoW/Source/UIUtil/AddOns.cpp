@@ -990,12 +990,19 @@ static void LoadAddOnMetadata(UIADDON* addon, const char* line) {
         end++;
     }
 
-    uint32_t keyLength = keyEnd - line;
-    char* key = static_cast<char*>(alloca(keyLength + 1));
+    uint32_t keyLength = static_cast<uint32_t>(keyEnd - line);
+    if (keyLength > 512) {
+        keyLength = 512;
+    }
+    char* key = static_cast<char*>(SMemAlloc(keyLength + 1, __FILE__, __LINE__, 0x0));
+    if (!key) {
+        return;
+    }
     memcpy(key, line, keyLength);
     key[keyLength] = '\0';
 
     addon->SetMetadata(key, end);
+    SMemFree(key, __FILE__, __LINE__, 0x0);
 }
 
 // VERIFY: 1e6f21da manual

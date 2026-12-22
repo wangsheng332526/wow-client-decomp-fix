@@ -997,13 +997,20 @@ int32_t GetPhysicalDamageClassID() {
 // VERIFY: 723e6c50 auto
 // OFFSET: 0x006337B0
 uint32_t GetPhysicalDamageClassMask() {
-    return 1 << s_physicalDamageClassID;
+    // HARDENING: s_physicalDamageClassID inicia em -1 e pode nao ser encontrado;
+    // 1 << -1 (ou >= 32) e comportamento indefinido.
+    if (s_physicalDamageClassID < 0 || s_physicalDamageClassID >= 32) {
+        return 0;
+    }
+
+    return 1u << static_cast<uint32_t>(s_physicalDamageClassID);
 }
 
 // VERIFY: f122e16d auto
 // OFFSET: 0x006337C0
 int32_t ClientDBGetUnarmedWeapon() {
-    return s_unarmedWeapon->m_subClassID;
+    // HARDENING: s_unarmedWeapon pode ficar nulo se nenhum registro casar.
+    return s_unarmedWeapon ? s_unarmedWeapon->m_subClassID : 0;
 }
 
 // VERIFY: 88034703 manual
@@ -1096,7 +1103,8 @@ void InitWeaponSubclasses() {
     s_unarmedWeapon = nullptr;
     LocateWeaponSubclass();
 
-    int32_t weaponClass = s_weaponItemClass->m_classID;
+    // HARDENING: s_weaponItemClass pode ficar nulo se nenhum ItemClassRec tiver flags & 1.
+    int32_t weaponClass = s_weaponItemClass ? s_weaponItemClass->m_classID : 0;
     int32_t count = 0;
 
     for (int32_t i = g_itemSubClassDB.m_numRecords - 1; i >= 0; i--) {

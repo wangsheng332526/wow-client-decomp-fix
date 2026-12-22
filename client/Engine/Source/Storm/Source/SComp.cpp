@@ -15,8 +15,9 @@ class CBitInput {
     /* 0000 */ const uint32_t* m_currsource;
     /* 0004 */ uint32_t m_rack;
     /* 0008 */ uint32_t m_rackbits;
+    /* 000C */ const uint8_t* m_endsource;
 
-    CBitInput(const void* source);
+    CBitInput(const void* source, uint32_t size);
     uint32_t InputBit();
     uint32_t InputBits(uint32_t count, uint32_t mask);
     uint32_t PeekBits(uint32_t count, uint32_t mask);
@@ -329,10 +330,17 @@ static const _DECOMPRESSALGORITHM s_decompressalgorithm[6] = {
 namespace {
 
 // INLINED
-CBitInput::CBitInput(const void* source) {
+CBitInput::CBitInput(const void* source, uint32_t size) {
     this->m_currsource = static_cast<const uint32_t*>(source);
-    this->m_rack = *this->m_currsource;
-    this->m_currsource++;
+    this->m_endsource = static_cast<const uint8_t*>(source) + size;
+    this->m_rack = 0;
+
+    // HARDENING: nao ler 4 bytes se o stream for menor que o rack inicial.
+    if (size >= sizeof(uint32_t)) {
+        this->m_rack = *this->m_currsource;
+        this->m_currsource++;
+    }
+
     this->m_rackbits = 32;
 }
 
@@ -342,7 +350,13 @@ uint32_t CBitInput::InputBit() {
     this->m_rack >>= 1;
 
     if (!--this->m_rackbits) {
-        this->m_rack = *this->m_currsource++;
+        // HARDENING: so avanca dentro do stream comprimido.
+        this->m_rack = 0;
+
+        if (reinterpret_cast<const uint8_t*>(this->m_currsource) + sizeof(uint32_t) <= this->m_endsource) {
+            this->m_rack = *this->m_currsource++;
+        }
+
         this->m_rackbits = 32;
     }
 
@@ -360,11 +374,20 @@ uint32_t CBitInput::InputBits(uint32_t count, uint32_t mask) {
 // INLINED
 uint32_t CBitInput::PeekBits(uint32_t count, uint32_t mask) {
     if (this->m_rackbits <= count) {
-        uint16_t bits16;
-        memcpy(&bits16, this->m_currsource, sizeof(bits16));
-        this->m_rack |= bits16 << this->m_rackbits;
-        this->m_rackbits += 16;
-        this->m_currsource = reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(this->m_currsource) + 2);
+        const uint8_t* curr = reinterpret_cast<const uint8_t*>(this->m_currsource);
+        uint16_t bits16 = 0;
+
+        // HARDENING: nao ler alem do stream comprimido.
+        if (curr + sizeof(bits16) <= this->m_endsource) {
+            memcpy(&bits16, curr, sizeof(bits16));
+            this->m_currsource = reinterpret_cast<const uint32_t*>(curr + 2);
+        }
+
+        if (this->m_rackbits < 32) {
+            this->m_rack |= static_cast<uint32_t>(bits16) << this->m_rackbits;
+        }
+
+        this->m_rackbits = (this->m_rackbits + 16 > 32) ? 32 : (this->m_rackbits + 16);
     }
 
     return mask & this->m_rack;
@@ -588,6 +611,12 @@ uint32_t ImaAdpcmDecompress(int16_t* dest, uint32_t destsize, const uint8_t* sou
     int32_t last[2];
     const uint8_t* curr = source + 2;
 
+    // HARDENING: canais fora de {1,2} indexavam index[]/last[] fora do array;
+    // e o cabecalho/amostras iniciais eram lidos sem validar o tamanho da origem.
+    if (channels < 1 || channels > 2 || sourcesize < 2 + 2 * channels) {
+        return 0;
+    }
+
     for (uint32_t i = 0; i < channels; i++) {
         int16_t sample = *reinterpret_cast<const int16_t*>(curr);
         curr += 2;
@@ -769,10 +798,15 @@ static void ZlibFree(voidpf opaque, voidpf address) {
 // VERIFY: e5907848 auto
 // OFFSET: 0x00778040
 int32_t STORMAPI zlib_compress(uint8_t* dest, uint32_t* destLen, const uint8_t* source, uint32_t sourceLen, int32_t level) {
-    char storage[300000];
+    // HARDENING (#68): alocar no heap para evitar estouro de pilha em chamadas profundas
+    char* storage = static_cast<char*>(SMemAlloc(300000, __FILE__, __LINE__, 0));
+    if (!storage) {
+        return Z_MEM_ERROR;
+    }
+
     ZLIBBUFFER buffer;
     buffer.curr = storage;
-    buffer.size = sizeof(storage);
+    buffer.size = 300000;
     buffer.base = storage;
 
     z_stream stream;
@@ -787,6 +821,7 @@ int32_t STORMAPI zlib_compress(uint8_t* dest, uint32_t* destLen, const uint8_t* 
     int32_t err = deflateInit(&stream, level);
 
     if (err != Z_OK) {
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err;
     }
 
@@ -794,12 +829,15 @@ int32_t STORMAPI zlib_compress(uint8_t* dest, uint32_t* destLen, const uint8_t* 
 
     if (err != Z_STREAM_END) {
         deflateEnd(&stream);
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err == Z_OK ? Z_BUF_ERROR : err;
     }
 
     *destLen = stream.total_out;
 
-    return deflateEnd(&stream);
+    err = deflateEnd(&stream);
+    SMemFree(storage, __FILE__, __LINE__, 0);
+    return err;
 }
 
 // VERIFY: bb488e5e manual
@@ -827,10 +865,15 @@ void ZlibCompress(void* dest, uint32_t* destsize, const void* source, uint32_t s
 // VERIFY: 0fa76d03 auto
 // OFFSET: 0x00778180
 int32_t STORMAPI zlib_uncompress(uint8_t* dest, uint32_t* destLen, const uint8_t* source, uint32_t sourceLen) {
-    char storage[47000];
+    // HARDENING (#68): alocar no heap para evitar estouro de pilha em chamadas profundas
+    char* storage = static_cast<char*>(SMemAlloc(47000, __FILE__, __LINE__, 0));
+    if (!storage) {
+        return Z_MEM_ERROR;
+    }
+
     ZLIBBUFFER buffer;
     buffer.curr = storage;
-    buffer.size = sizeof(storage);
+    buffer.size = 47000;
     buffer.base = storage;
 
     z_stream stream;
@@ -845,6 +888,7 @@ int32_t STORMAPI zlib_uncompress(uint8_t* dest, uint32_t* destLen, const uint8_t
     int32_t err = inflateInit(&stream);
 
     if (err != Z_OK) {
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err;
     }
 
@@ -852,12 +896,15 @@ int32_t STORMAPI zlib_uncompress(uint8_t* dest, uint32_t* destLen, const uint8_t
 
     if (err != Z_STREAM_END) {
         inflateEnd(&stream);
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err == Z_OK ? Z_BUF_ERROR : err;
     }
 
     *destLen = stream.total_out;
 
-    return inflateEnd(&stream);
+    err = inflateEnd(&stream);
+    SMemFree(storage, __FILE__, __LINE__, 0);
+    return err;
 }
 
 // VERIFY: 356d3f12 auto
@@ -1020,12 +1067,20 @@ int32_t RLEZeroDecompress(void* dest, uint32_t* destsize, const void* source, ui
     uint8_t* currdest = static_cast<uint8_t*>(dest);
     const uint8_t* curr = static_cast<const uint8_t*>(source);
     const uint8_t* endsource = curr + sourcesize;
+    // HARDENING: o chamador passa a capacidade do destino em *destsize;
+    // o tamanho declarado no cabecalho comprimido nao pode ultrapassa-la.
+    const uint32_t destcapacity = *destsize;
 
     if (sourcesize < 5) {
         return 0;
     }
 
     uint32_t remaining = (curr[0] << 24) | (curr[1] << 16) | (curr[2] << 8) | curr[3];
+
+    if (remaining > destcapacity) {
+        return 0;
+    }
+
     *destsize = remaining;
     curr += 4;
 
@@ -1038,6 +1093,11 @@ int32_t RLEZeroDecompress(void* dest, uint32_t* destsize, const void* source, ui
         }
 
         if (code & 0x80) {
+            // HARDENING: nao ler alem do stream comprimido.
+            if (count > static_cast<uint32_t>(endsource - curr)) {
+                return 0;
+            }
+
             memcpy(currdest, curr, count);
             curr += count;
         } else {
@@ -1046,6 +1106,11 @@ int32_t RLEZeroDecompress(void* dest, uint32_t* destsize, const void* source, ui
 
         currdest += count;
         remaining -= count;
+    }
+
+    if (remaining) {
+        // HARDENING: stream truncado; reporta so os bytes realmente escritos.
+        *destsize -= remaining;
     }
 
     return 1;
@@ -1120,6 +1185,10 @@ HUFFNODE* CHuffman::AllocNode(uint32_t linktype) {
     HUFFNODE* node = this->m_nodefreelist.Head();
 
     if (!node) {
+        // HARDENING (#47): limite do buffer interno (515 nos).
+        if (this->m_nodesused >= 515) {
+            return this->m_symbol[256] ? this->m_symbol[256] : &this->m_nodebuffer[0];
+        }
         node = &this->m_nodebuffer[this->m_nodesused++];
     }
 
@@ -1134,6 +1203,11 @@ HUFFNODE* CHuffman::AllocNode(uint32_t linktype) {
 // OFFSET: 0x00778830
 void CHuffman::BuildTree(uint8_t hint) {
     HUFFNODE* node;
+
+    // HARDENING: s_probability tem 9 linhas e 'hint' vem de 8 bits do stream (0..255).
+    if (hint > 8) {
+        hint = 8;
+    }
 
     while ((node = this->m_nodelist.Head()) != nullptr) {
         this->m_nodefreelist.LinkNode(node, 1, nullptr);
@@ -1424,7 +1498,8 @@ CHuffmanDecoder::CHuffmanDecoder() {
 // VERIFY: b2762984 manual
 // OFFSET: 0x00779250
 int32_t HuffmanDecompress(void* dest, uint32_t* destsize, const void* source, uint32_t sourcesize) {
-    CBitInput input(source);
+    // HARDENING: passa o tamanho para o CBitInput nao ler alem do stream.
+    CBitInput input(source, sourcesize);
     CHuffmanDecoder decoder;
     *destsize = decoder.Decompress(dest, *destsize, &input);
 

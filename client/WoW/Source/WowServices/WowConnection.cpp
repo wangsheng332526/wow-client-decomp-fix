@@ -72,6 +72,12 @@ void WowConnection::SetEncryptionKey(const uint8_t* key, uint8_t keyLength, uint
     uint32_t halfLength = seedLength >> 1;
     const uint8_t* seeds[2] = { seed, seed + halfLength };
 
+    // HARDENING (#93): validar direction antes de usar como indice
+    // direction deve ser 0 (send) ou 1 (receive)
+    if (direction > 1) {
+        direction = 0;  // fallback seguro
+    }
+
     HMAC<SHA1> hmac;
     SHA1::Digest digest;
 
@@ -642,6 +648,11 @@ void WowConnection::AddRef() {
 // VERIFY: 050b636a manual
 // OFFSET: 0x00468EE0
 void ARC4PrepareKey(const uint8_t* key, uint32_t length, SARC4Key* state) {
+    // HARDENING: 'keyIndex % length' dividia por zero com length == 0.
+    if (!length) {
+        return;
+    }
+
     for (int32_t i = 0; i < 256; i++) {
         state->m_state[i] = i;
     }

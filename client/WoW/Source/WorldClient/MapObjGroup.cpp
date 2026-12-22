@@ -261,7 +261,15 @@ void CMapObjGroup::QueryLiquidSounds(const C3Vector& pos, TSGrowableArray<World:
     local.z = pos.z;
     int32_t tileX = static_cast<int32_t>(local.x * s_liquidTileScale);
     int32_t tileY = static_cast<int32_t>(s_liquidTileScale * local.y);
-    SpanRange* spans = static_cast<SpanRange*>(alloca(sizeof(SpanRange) * this->m_liquidTiles.y));
+    // HARDENING (#84): limite e heap para evitar alloca gigante.
+    const uint32_t spanCount = static_cast<uint32_t>(this->m_liquidTiles.y);
+    if (spanCount == 0 || spanCount > 0x10000) {
+        return;
+    }
+    SpanRange* spans = static_cast<SpanRange*>(SMemAlloc(sizeof(SpanRange) * spanCount, __FILE__, __LINE__, 0x0));
+    if (!spans) {
+        return;
+    }
     LiquidSoundQuery query(this->m_liquidTiles, spans, local, this->m_liquidType, this->m_liquidTileList, this->m_liquidVertexList, &results);
 
     for (uint32_t i = 0; i < sizeof(s_liquidSoundRings) / sizeof(s_liquidSoundRings[0]); i++) {
@@ -273,6 +281,8 @@ void CMapObjGroup::QueryLiquidSounds(const C3Vector& pos, TSGrowableArray<World:
         query.m_radiusSq = SMOLTILE_SIZE * ring * (SMOLTILE_SIZE * ring);
         query.AddRing(tileX, tileY, static_cast<int32_t>(ring));
     }
+
+    SMemFree(spans, __FILE__, __LINE__, 0x0);
 }
 
 // VERIFY: dd010149 manual

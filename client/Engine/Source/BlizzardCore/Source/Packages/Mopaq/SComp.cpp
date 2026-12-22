@@ -58,12 +58,19 @@ int32_t System_SComp::RLEZeroDecompress(void* dest, uint32_t* destSize, const vo
     uint8_t* output = static_cast<uint8_t*>(dest);
     const uint8_t* input = static_cast<const uint8_t*>(source);
     const uint8_t* end = input + sourceSize;
+    // HARDENING: capacidade do destino informada pelo chamador.
+    const uint32_t destCapacity = *destSize;
 
     if (sourceSize < 5) {
         return 0;
     }
 
     uint32_t remaining = (input[0] << 24) | (input[1] << 16) | (input[2] << 8) | input[3];
+
+    if (remaining > destCapacity) {
+        return 0;
+    }
+
     *destSize = remaining;
     input += 4;
 
@@ -78,12 +85,23 @@ int32_t System_SComp::RLEZeroDecompress(void* dest, uint32_t* destSize, const vo
         } else {
             count = (control & 0x7F) + 1;
             count = count >= remaining ? remaining : count;
+
+            // HARDENING: nao ler alem do stream comprimido.
+            if (count > static_cast<uint32_t>(end - input)) {
+                return 0;
+            }
+
             memcpy(output, input, count);
             input += count;
         }
 
         output += count;
         remaining -= count;
+    }
+
+    if (remaining) {
+        // HARDENING: stream truncado; reporta so os bytes realmente escritos.
+        *destSize -= remaining;
     }
 
     return 1;

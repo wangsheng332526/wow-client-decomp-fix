@@ -144,16 +144,22 @@ bool CheckExecutableSignature(const char* fileName) {
 
     if (size) {
         uint8_t* data = static_cast<uint8_t*>(SMemAlloc(size, __FILE__, __LINE__, 0));
+        // HARDENING (#79): checar alocacao antes de usar
+        if (!data) {
+            OsCloseFile(file);
+            return valid;
+        }
         uint32_t bytesRead = 0;
         OsReadFile(file, data, size, &bytesRead);
 
-        if (data) {
+        // HARDENING (#79): checar se a leitura foi completa
+        if (bytesRead == size) {
             SSignatureData* token;
             SSignatureVerifyStream_Begin(&token, 256, 4);
             SSignatureVerifyStream_ProvideData(token, data, bytesRead);
             valid = SSignatureVerifyStream_Finish(token, s_signatureModulus, s_signaturePublicExponent) != 0;
-            SMemFree(data, __FILE__, __LINE__, 0);
         }
+        SMemFree(data, __FILE__, __LINE__, 0);
     }
 
     OsCloseFile(file);

@@ -1281,14 +1281,10 @@ static int32_t FormatCase(char* declensions, uint32_t set, const RussianNameInfo
     if (id == 0) {
         int32_t length = 1;
 
-        for (const uint16_t* c = &info->m_name[1]; *c; c++) {
-            buffer[length++] = *c;
-        }
-
         buffer[0] = ToUpper(info->m_name[0]);
 
-        if (length == 1024) {
-            length = 1023;
+        for (const uint16_t* c = &info->m_name[1]; *c && length < 1023; c++) {
+            buffer[length++] = *c;
         }
 
         buffer[length] = 0;

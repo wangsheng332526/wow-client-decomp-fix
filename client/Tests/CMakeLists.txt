@@ -5,7 +5,8 @@ include(FetchContent)
 FetchContent_Declare(
   googletest
   GIT_REPOSITORY https://github.com/google/googletest.git
-  GIT_TAG v1.14.0
+  GIT_TAG f8d7d77c06936315286eb55f8de22cd23c188571 # v1.14.0 (pinned SHA)
+  FIND_PACKAGE_ARGS NAMES GTest
 )
 
 # Para Windows: evitar instalar em sistema
@@ -26,6 +27,9 @@ add_executable(wow_tests
     Base_tests.cpp
     Movement_tests.cpp
     TestStubs.cpp
+    # Necessario para os testes reais de WowTime sem linkar a WoWCommon inteira
+    # (que arrastaria o cliente todo).
+    ${CMAKE_SOURCE_DIR}/WoW/Common/WowTime.cpp
 )
 
 target_include_directories(wow_tests PRIVATE
@@ -39,7 +43,6 @@ target_include_directories(wow_tests PRIVATE
 # fontes do executavel (WoW/Source/*.cpp), ex. s_locale.
 target_link_libraries(wow_tests PRIVATE
     GTest::gtest_main
-    GTest::gtest
     Base
     WowServices
     WorldClient
@@ -52,6 +55,7 @@ target_link_libraries(wow_tests PRIVATE
     Storm
     BlizzardCore
     Os
+    Tempest
 )
 
 # Habilitar cobertura para SonarQube (MSVC)
@@ -67,20 +71,3 @@ endif()
 include(GoogleTest)
 gtest_discover_tests(wow_tests)
 
-# Custom target para execução de testes com cobertura
-add_custom_target(run_tests
-    COMMAND wow_tests
-    DEPENDS wow_tests
-    WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-    COMMENT "Running unit tests..."
-)
-
-# Alvo para cobertura - gera relatório de cobertura MSVC
-if (MSVC AND CMAKE_BUILD_TYPE STREQUAL "Coverage")
-    add_custom_target(coverage
-        COMMAND ${CMAKE_COMMAND} -E echo "Generating coverage data..."
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/coverage
-        COMMENT "Generating coverage report..."
-        DEPENDS run_tests
-    )
-endif()
