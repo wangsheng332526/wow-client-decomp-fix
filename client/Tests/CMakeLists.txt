@@ -55,6 +55,7 @@ target_link_libraries(wow_tests PRIVATE
     Storm
     BlizzardCore
     Os
+    Tempest
 )
 
 # Habilitar cobertura para SonarQube (MSVC)
