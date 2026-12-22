@@ -642,6 +642,11 @@ void WowConnection::AddRef() {
 // VERIFY: 050b636a manual
 // OFFSET: 0x00468EE0
 void ARC4PrepareKey(const uint8_t* key, uint32_t length, SARC4Key* state) {
+    // HARDENING: 'keyIndex % length' dividia por zero com length == 0.
+    if (!length) {
+        return;
+    }
+
     for (int32_t i = 0; i < 256; i++) {
         state->m_state[i] = i;
     }

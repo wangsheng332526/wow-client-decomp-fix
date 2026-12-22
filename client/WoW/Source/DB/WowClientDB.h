@@ -264,6 +264,10 @@ void WowClientDB<T>::Free() {
         SMemFree(const_cast<char*>(this->m_strings), nullptr, 0, 0);
         this->m_strings = nullptr;
     }
+
+    // HARDENING: sem isto um segundo Free()/destruicao repetia os destrutores sobre ponteiros nulos.
+    this->m_loaded = 0;
+    this->m_numRecords = 0;
 }
 
 // VERIFY: 8b24b7bc auto

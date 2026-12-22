@@ -371,7 +371,14 @@ int32_t NetClient::Connect(const char* address) {
 
     if (separator) {
         *separator = '\0';
-        port = atol(separator + 1);
+        long parsed = atol(separator + 1);
+
+        // HARDENING: atol truncado para uint16_t aceitava portas invalidas ("host:70000" virava 4464).
+        if (parsed < 1 || parsed > 65535) {
+            return 0;
+        }
+
+        port = static_cast<uint16_t>(parsed);
     }
 
     this->m_serverConnection->SetEncryption(false);
