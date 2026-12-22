@@ -27,7 +27,8 @@ uint8_t* DecompressRow(const uint8_t* src, uint32_t size, uint8_t* dst) {
         if (*p == p[-1]) {
             int32_t run = p[1];
 
-            while (run) {
+            // HARDENING: o byte de run vem do arquivo; nao escrever alem de dst[size].
+            while (run && out < end) {
                 run--;
                 *out++ = *p;
             }
