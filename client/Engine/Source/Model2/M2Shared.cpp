@@ -808,6 +808,11 @@ int32_t M2Init<M2Event>(uint8_t* base, uint32_t size, const M2Data& data, M2Arra
 void CM2Shared::ConvertTextureValuesToCombos() {
     uint32_t count = this->m_skinData->m_batches.m_count;
 
+    // HARDENING (#59): limitar count para evitar estouro de pilha no _alloca
+    if (count > 65536) {
+        return;
+    }
+
     TextureComboList combos;
     combos.m_data = static_cast<uint16_t*>(_alloca(sizeof(uint16_t) * 2 * count));
     combos.m_count = 0;
