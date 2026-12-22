@@ -106,8 +106,12 @@ void WowConnectionNet::PlatformRun() {
             for (DWORD i = 1; i < count; i++) {
                 WowConnection* connection = connections[i];
 
-                WSANETWORKEVENTS networkEvents;
-                WSAEnumNetworkEvents(connection->m_sock, handles[i], &networkEvents);
+                // HARDENING (#76): inicializar e verificar WSAEnumNetworkEvents
+                WSANETWORKEVENTS networkEvents = {};
+                if (WSAEnumNetworkEvents(connection->m_sock, handles[i], &networkEvents) == SOCKET_ERROR) {
+                    this->SignalWorker(connection, 0x1000); // sinalizar erro
+                    continue;
+                }
 
                 uint32_t flags = 0;
 
