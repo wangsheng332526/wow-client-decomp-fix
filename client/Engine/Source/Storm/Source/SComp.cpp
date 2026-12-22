@@ -798,10 +798,15 @@ static void ZlibFree(voidpf opaque, voidpf address) {
 // VERIFY: e5907848 auto
 // OFFSET: 0x00778040
 int32_t STORMAPI zlib_compress(uint8_t* dest, uint32_t* destLen, const uint8_t* source, uint32_t sourceLen, int32_t level) {
-    char storage[300000];
+    // HARDENING (#68): alocar no heap para evitar estouro de pilha em chamadas profundas
+    char* storage = static_cast<char*>(SMemAlloc(300000, __FILE__, __LINE__, 0));
+    if (!storage) {
+        return Z_MEM_ERROR;
+    }
+
     ZLIBBUFFER buffer;
     buffer.curr = storage;
-    buffer.size = sizeof(storage);
+    buffer.size = 300000;
     buffer.base = storage;
 
     z_stream stream;
@@ -816,6 +821,7 @@ int32_t STORMAPI zlib_compress(uint8_t* dest, uint32_t* destLen, const uint8_t* 
     int32_t err = deflateInit(&stream, level);
 
     if (err != Z_OK) {
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err;
     }
 
@@ -823,12 +829,15 @@ int32_t STORMAPI zlib_compress(uint8_t* dest, uint32_t* destLen, const uint8_t* 
 
     if (err != Z_STREAM_END) {
         deflateEnd(&stream);
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err == Z_OK ? Z_BUF_ERROR : err;
     }
 
     *destLen = stream.total_out;
 
-    return deflateEnd(&stream);
+    err = deflateEnd(&stream);
+    SMemFree(storage, __FILE__, __LINE__, 0);
+    return err;
 }
 
 // VERIFY: bb488e5e manual
@@ -856,10 +865,15 @@ void ZlibCompress(void* dest, uint32_t* destsize, const void* source, uint32_t s
 // VERIFY: 0fa76d03 auto
 // OFFSET: 0x00778180
 int32_t STORMAPI zlib_uncompress(uint8_t* dest, uint32_t* destLen, const uint8_t* source, uint32_t sourceLen) {
-    char storage[47000];
+    // HARDENING (#68): alocar no heap para evitar estouro de pilha em chamadas profundas
+    char* storage = static_cast<char*>(SMemAlloc(47000, __FILE__, __LINE__, 0));
+    if (!storage) {
+        return Z_MEM_ERROR;
+    }
+
     ZLIBBUFFER buffer;
     buffer.curr = storage;
-    buffer.size = sizeof(storage);
+    buffer.size = 47000;
     buffer.base = storage;
 
     z_stream stream;
@@ -874,6 +888,7 @@ int32_t STORMAPI zlib_uncompress(uint8_t* dest, uint32_t* destLen, const uint8_t
     int32_t err = inflateInit(&stream);
 
     if (err != Z_OK) {
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err;
     }
 
@@ -881,12 +896,15 @@ int32_t STORMAPI zlib_uncompress(uint8_t* dest, uint32_t* destLen, const uint8_t
 
     if (err != Z_STREAM_END) {
         inflateEnd(&stream);
+        SMemFree(storage, __FILE__, __LINE__, 0);
         return err == Z_OK ? Z_BUF_ERROR : err;
     }
 
     *destLen = stream.total_out;
 
-    return inflateEnd(&stream);
+    err = inflateEnd(&stream);
+    SMemFree(storage, __FILE__, __LINE__, 0);
+    return err;
 }
 
 // VERIFY: 356d3f12 auto
