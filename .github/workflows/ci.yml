@@ -80,70 +80,40 @@ jobs:
           ctest -C Coverage --output-on-failure --verbose
         continue-on-error: false
 
-      - name: Generate Coverage Report
-        if: runner.os == 'Windows'
+      - name: Install OpenCppCoverage
+        run: choco install opencppcoverage -y --no-progress
+
+      - name: Generate Coverage Report (OpenCppCoverage)
         shell: pwsh
         run: |
-          cd build/sonar
-          
-          # Find test executable
-          $testExe = Get-ChildItem -Recurse -Filter "wow_tests.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          
+          $testExe = Get-ChildItem -Recurse -Path build/sonar -Filter wow_tests.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+
           if (-not $testExe) {
-            Write-Host "##vso[task.setvariable variable=skipCoverage]true"
-            Write-Host "Test executable not found, skipping coverage generation"
-            exit 0
+            throw "wow_tests.exe nao encontrado em build/sonar"
           }
-          
-          Write-Host "Found test executable: $($testExe.FullName)"
-          
-          # Find VS installation via vswhere
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vstest = $null
-          
-          if (Test-Path $vswhere) {
-            $vsInstall = & $vswhere -latest -products * -property installationPath -ErrorAction SilentlyContinue
-            if ($vsInstall) {
-              $vstest = Get-ChildItem -Path "$vsInstall\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-              if ($vstest) { $vstest = $vstest.FullName }
-            }
+
+          Write-Host "Test executable: $($testExe.FullName)"
+
+          $cov = "${env:ProgramFiles}\OpenCppCoverage\OpenCppCoverage.exe"
+
+          if (-not (Test-Path $cov)) {
+            throw "OpenCppCoverage.exe nao encontrado em $cov"
           }
-          
-          if ($vstest -and (Test-Path $vstest)) {
-            Write-Host "Using vstest.console for code coverage: $vstest"
-            
-            # Run tests with coverage collection
-            & $vstest $testExe.FullName /Collect:"Code Coverage" /Logger:trx 2>&1 | ForEach-Object { Write-Host $_ }
-            
-            # Find and convert coverage report
-            $coverageFile = Get-ChildItem -Recurse -Filter "*.coverage" -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($coverageFile) {
-              $reportTool = Get-ChildItem -Path (Split-Path $vstest -Parent) -Filter "ReportGenerator.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-              if ($reportTool) {
-                & $reportTool.FullName "/:reports/$($coverageFile.Name)" -reporttypes:Cobertura -out:$PWD\coverage.xml
-                Write-Host "Coverage report generated: coverage.xml"
-                Copy-Item coverage.xml ../../coverage.xml -Force -ErrorAction SilentlyContinue
-              }
-            }
+
+          # Mede a cobertura do codigo proprio; ThirdParty/fmodex ficam de fora.
+          & $cov `
+            --sources client\WoW\Source `
+            --sources client\Engine\Source `
+            --excluded_sources client\Engine\Source\SoundEngine\fmodex `
+            --excluded_sources client\ThirdParty `
+            --export_type cobertura:coverage.xml `
+            -- $testExe.FullName
+
+          if (-not (Test-Path coverage.xml)) {
+            throw "coverage.xml nao foi gerado"
           }
-          else {
-            Write-Host "##vso[task.setvariable variable=skipCoverage]true"
-            Write-Host "VS Test tools not found, generating minimal coverage report"
-            
-            # Generate minimal valid coverage XML for SonarQube
-            $timestamp = [long](Get-Date -UFormat %s)
-            Set-Content -Path ../../coverage.xml -Value @"
-<?xml version="1.0" encoding="utf-8"?>
-<coverage line-rate="1" branch-rate="1" version="1.9" timestamp="$timestamp">
-  <packages>
-    <package name="wow-client" line-rate="1">
-      <classes/>
-    </package>
-  </packages>
-</coverage>
-"@
-            Write-Host "Generated fallback coverage.xml"
-          }
+
+          Write-Host "Coverage report generated: coverage.xml"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -175,6 +145,7 @@ jobs:
         with:
           name: coverage-report
           path: coverage.xml
+          if-no-files-found: error
 
       - name: Sonar scan
         shell: pwsh

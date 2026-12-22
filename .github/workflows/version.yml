@@ -19,7 +19,8 @@ jobs:
     name: Quality Gate Check
     # Sem needs: [build, sonarqube] (jobs inexistentes neste workflow ->
     # "workflow file issue"). O gate e o proprio workflow_run do CI.
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    # Manual (workflow_dispatch) tambem e aceito; so o workflow_run exige conclusao com sucesso.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
@@ -33,7 +34,7 @@ jobs:
   tag:
     name: Create version tag
     needs: check-quality
-    if: needs.check-quality.outputs.ready == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: needs.check-quality.outputs.ready == 'true'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.next.outputs.tag }}

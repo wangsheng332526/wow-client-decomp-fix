@@ -2,7 +2,8 @@ name: Security Scan
 
 on:
   workflow_run:
-    workflows: [CI]
+    # Nome exato do workflow de CI (workflow_run casa pelo nome, nao pelo arquivo).
+    workflows: ["CI - Build and Quality Pipeline"]
     types: [completed]
     branches: [develop]
   workflow_dispatch:
@@ -17,13 +18,15 @@ concurrency:
 jobs:
   security-scan:
     name: Security Scan
-    # Sem needs: [build, sonarqube] (jobs inexistentes neste workflow ->
-    # "workflow file issue"). O gate e o workflow_run do CI abaixo.
+    # O gate e o workflow_run do CI abaixo.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: windows-2022
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Em workflow_run o checkout padrao seria a branch default; usa o commit do CI.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
@@ -34,43 +37,23 @@ jobs:
       - name: Build
         run: cmake --build build/security --parallel
 
-      - name: Run Security Analysis
+      - name: Verify artifact and record checksum
         shell: pwsh
         run: |
-          # Verificar se o executável foi gerado
-          if (Test-Path 'client/bin/Win/WowClient64.exe') {
-            Write-Host "Executavel encontrado: client/bin/Win/WowClient64.exe"
-            
-            # Analisar o PE para verificar assinatura
-            $exe = 'client/bin/Win/WowClient64.exe'
-            $fileInfo = Get-Item $exe
-            Write-Host "Tamanho: $($fileInfo.Length) bytes"
-            
-            # Verificar se não contém strings sensíveis conhecidas
-            $content = Get-Content $exe -Encoding Byte -TotalCount 1024
-            $base64 = [Convert]::ToBase64String($content)
-            Write-Host "Hash (base64): $base64"
-          } else {
-            Write-Host "Aviso: Executavel nao encontrado"
+          $exe = 'client/bin/Win/WowClient64.exe'
+
+          if (-not (Test-Path $exe)) {
+            throw "Executavel nao gerado: $exe"
           }
 
-      - name: Check for security issues
-        shell: pwsh
-        run: |
-          # Verificar se o build foi bem-sucedido
-          $buildSuccess = Test-Path 'build/security/bin/Release/WowClient.exe'
-          if (-not $buildSuccess) {
-            Write-Host "Build completed for security verification"
-          }
-          
-          Write-Host "Security scan completed successfully"
+          $hash = Get-FileHash $exe -Algorithm SHA256
+          Write-Host "Artefato: $exe ($((Get-Item $exe).Length) bytes)"
+          Write-Host "SHA256: $($hash.Hash)"
+          "WOWCLIENT_SHA256=$($hash.Hash)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-  merge:
-    name: Prepare for merge to Main
-    needs: security-scan
-    runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
-    steps:
-      - name: Check status
-        run: |
-          echo "All checks passed - ready for merge to main"
+      - name: Upload checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: wowclient-sha256
+          path: client/bin/Win/WowClient64.exe
+          if-no-files-found: error
