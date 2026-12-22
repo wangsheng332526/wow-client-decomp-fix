@@ -164,7 +164,10 @@ void WowClientDB_Common<T>::Load(const char* file, int32_t line) {
     }
 
     SFileCloseFile(f);
-    this->m_loaded = 1;
+    // HARDENING (#91): RLE registra o modo no LoadRecords (1=raw,2=compressed).
+    if (!this->m_loaded) {
+        this->m_loaded = 1;
+    }
 }
 
 template <class T>
@@ -324,8 +327,11 @@ template <class T>
 void WowClientDB_RLE<T>::LoadRecords(SFileImpl* f, const char* file, int32_t line) {
     T rec;
     uint32_t compressedSize = 0;
+    // HARDENING (#91): modo fixado no load (evita CVar mudar em runtime).
+    const bool compressed = g_clientDbPerformCompress != 0;
+    this->m_loaded = compressed ? 2 : 1;
 
-    if (!g_clientDbPerformCompress) {
+    if (!compressed) {
         this->m_data = static_cast<T*>(SMemAlloc(sizeof(T) * this->m_numRecords, file, line, 0));
 
         if (!this->m_data) {
@@ -334,7 +340,7 @@ void WowClientDB_RLE<T>::LoadRecords(SFileImpl* f, const char* file, int32_t lin
     }
 
     for (int32_t i = 0; i < this->m_numRecords; i++) {
-        if (g_clientDbPerformCompress) {
+        if (compressed) {
             rec.Read(f, this->m_strings);
             compressedSize += CompressRow(reinterpret_cast<const uint8_t*>(&rec), sizeof(T), nullptr);
 
@@ -376,7 +382,7 @@ void WowClientDB_RLE<T>::LoadRecords(SFileImpl* f, const char* file, int32_t lin
     this->m_recordsById = &index[this->m_numRecords];
     memset(this->m_recordsById, 0, sizeof(T*) * indexCount);
 
-    if (g_clientDbPerformCompress) {
+    if (compressed) {
         this->m_data = static_cast<T*>(SMemAlloc(compressedSize, file, line, 0));
 
         if (!this->m_data) {
@@ -455,7 +461,7 @@ int32_t WowClientDB_RLE<T>::GetRecordByIndex(int32_t index, T* rec) const {
         return 0;
     }
 
-    if (g_clientDbPerformCompress) {
+    if (this->m_loaded == 2) {
         DecompressRow(reinterpret_cast<const uint8_t*>(this->m_records[index]), sizeof(T), reinterpret_cast<uint8_t*>(rec));
     } else {
         *rec = *this->m_records[index];
