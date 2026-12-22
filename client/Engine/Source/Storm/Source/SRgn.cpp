@@ -281,8 +281,9 @@ void STORMAPI SRgnGetBoundingRectf(HSRGN handle, RECTF* rect) {
 
     rect->left = FLT_MAX;
     rect->bottom = FLT_MAX;
-    rect->right = FLT_MIN;
-    rect->top = FLT_MIN;
+    // HARDENING: FLT_MIN e o menor positivo; o inicializador correto de maximo e -FLT_MAX.
+    rect->right = -FLT_MAX;
+    rect->top = -FLT_MAX;
 
     HLOCKEDRGN lockedhandle;
     RGN* rgn = s_rgntable.Lock(handle, &lockedhandle, 0);

@@ -1020,12 +1020,20 @@ int32_t RLEZeroDecompress(void* dest, uint32_t* destsize, const void* source, ui
     uint8_t* currdest = static_cast<uint8_t*>(dest);
     const uint8_t* curr = static_cast<const uint8_t*>(source);
     const uint8_t* endsource = curr + sourcesize;
+    // HARDENING: o chamador passa a capacidade do destino em *destsize;
+    // o tamanho declarado no cabecalho comprimido nao pode ultrapassa-la.
+    const uint32_t destcapacity = *destsize;
 
     if (sourcesize < 5) {
         return 0;
     }
 
     uint32_t remaining = (curr[0] << 24) | (curr[1] << 16) | (curr[2] << 8) | curr[3];
+
+    if (remaining > destcapacity) {
+        return 0;
+    }
+
     *destsize = remaining;
     curr += 4;
 
@@ -1038,6 +1046,11 @@ int32_t RLEZeroDecompress(void* dest, uint32_t* destsize, const void* source, ui
         }
 
         if (code & 0x80) {
+            // HARDENING: nao ler alem do stream comprimido.
+            if (count > static_cast<uint32_t>(endsource - curr)) {
+                return 0;
+            }
+
             memcpy(currdest, curr, count);
             curr += count;
         } else {
@@ -1046,6 +1059,11 @@ int32_t RLEZeroDecompress(void* dest, uint32_t* destsize, const void* source, ui
 
         currdest += count;
         remaining -= count;
+    }
+
+    if (remaining) {
+        // HARDENING: stream truncado; reporta so os bytes realmente escritos.
+        *destsize -= remaining;
     }
 
     return 1;

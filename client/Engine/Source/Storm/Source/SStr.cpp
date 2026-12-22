@@ -415,6 +415,11 @@ size_t STORMAPI SStrCopy(char* dest, const char* source, size_t destsize) {
         return 0;
     }
 
+    // HARDENING: sem capacidade nao ha onde gravar nem o terminador.
+    if (!destsize) {
+        return 0;
+    }
+
     char* curr = dest;
 
     if (destsize == STORM_MAX_STR) {
@@ -438,6 +443,11 @@ size_t STORMAPI SStrCopy(char* dest, const char* source, size_t destsize) {
 size_t STORMAPI SStrCopyUTF8(char* dest, const char* source, size_t destsize, size_t maxchars) {
     if (!dest || !source) {
         SErrSetLastError(STORM_ERROR_INVALID_PARAMETER);
+        return 0;
+    }
+
+    // HARDENING: sem capacidade nao ha onde gravar nem o terminador.
+    if (!destsize) {
         return 0;
     }
 
@@ -958,6 +968,11 @@ const char* SStrStrUTF8I(const char* string, const char* search) {
 char* Int64ToString(int64_t num, char* buf, size_t destsize) {
     char nbuf[32];
 
+    // HARDENING: sem capacidade nao ha onde gravar nem o terminador.
+    if (!destsize) {
+        return buf;
+    }
+
     if (destsize > sizeof(nbuf)) {
         destsize = sizeof(nbuf);
     }
@@ -991,7 +1006,8 @@ char* Int64ToString(int64_t num, char* buf, size_t destsize) {
 
     char* dest = buf;
 
-    while (curr >= nbuf) {
+    // HARDENING: 'curr > nbuf' (antes 'curr >= nbuf' lia nbuf[-1]).
+    while (curr > nbuf) {
         *dest++ = *--curr;
     }
 
