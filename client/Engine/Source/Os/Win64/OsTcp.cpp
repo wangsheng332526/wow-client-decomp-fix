@@ -738,9 +738,15 @@ OsNet::OUTPUT* OsNet::TCPCONN::LockedEnqueue(const void* data, uint32_t bytes) {
         output->m_time = time;
         output->m_bytes = bytes;
         output->m_dataBytes = bytes > sizeof(this->m_data) ? bytes : sizeof(this->m_data);
+        // HARDENING (#52): checar alocacao antes do memcpy
         output->m_data = static_cast<uint8_t*>(SMemAlloc(output->m_dataBytes, __FILE__, __LINE__, 0));
-        memcpy(output->m_data, buffer, bytes);
-        this->m_outputList.LinkToTail(output);
+        if (!output->m_data) {
+            SMemFree(output, __FILE__, __LINE__, 0);
+            output = nullptr;
+        } else {
+            memcpy(output->m_data, buffer, bytes);
+            this->m_outputList.LinkToTail(output);
+        }
     }
 
     return output;
