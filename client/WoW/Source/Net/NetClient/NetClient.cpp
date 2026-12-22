@@ -810,7 +810,8 @@ void NetClient::HandleResumeComms(WowConnection* connection, CDataStore* msg) {
         old->SetResponse(nullptr, false);
         old->Disconnect();
         old->Release();
-    } else {
+    } else if (this->m_redirectConnection) {
+        // HARDENING: antes desreferenciava m_redirectConnection sem checar (podia ser nulo).
         this->m_redirectConnection->SetResponse(nullptr, false);
         this->m_redirectConnection->Disconnect();
         this->m_redirectConnection->Release();

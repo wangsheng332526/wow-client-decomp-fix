@@ -283,7 +283,11 @@ int32_t RealmConnection::HandleAuthResponse(uint32_t msgId, uint32_t time, CData
             this->m_authenticated = 1;
         }
 
-        if (msg->m_size - (result == 27 ? 5 : 0) - msg->m_read >= 10) {
+        // HARDENING: compara em 64 bits; antes 'm_size - 5 - m_read' underflowava
+        // em mensagem curta (unsigned) e campos eram lidos alem do fim.
+        uint64_t needed = static_cast<uint64_t>(msg->m_read) + 10 + (result == 27 ? 5 : 0);
+
+        if (static_cast<uint64_t>(msg->m_size) >= needed) {
             msg->Get(this->m_billingTimeRemaining);
             msg->Get(this->m_billingFlags);
             msg->Get(this->m_billingTimeRested);
