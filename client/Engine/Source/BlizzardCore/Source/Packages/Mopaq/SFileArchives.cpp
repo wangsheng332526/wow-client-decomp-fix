@@ -785,6 +785,13 @@ bool System_SFile::s_OpenArchive(ARCHIVEREC* archive, uint32_t flags, ARCHIVEREC
         archive->m_archiveOffset += 512;
     }
 
+    // HARDENING: shift vem do cabecalho do arquivo; >= 32 e UB e valores altos
+    // geram tamanho de setor absurdo usado em alocacoes/divisoes depois.
+    if (archive->m_header.m_sectorSizeShift > 16) {
+        error = "OpenArchive - SFILE_ERROR_NOT_ARCHIVE - %s";
+        goto fail;
+    }
+
     archive->m_sectorSize = 512 << archive->m_header.m_sectorSizeShift;
     archive->m_attributeFlags = 1;
 
