@@ -810,7 +810,10 @@ int32_t SI2::PlaySoundKit(int32_t soundKitId, const C3Vector* position, SE2Sound
     }
 
     if (looping && !object) {
-        DebugLog("XXXX\nXXXX ERROR!! Sound Kit ID %d is a looping sound but there is no user handle! This sound will play forever!! \nXXXX\n", soundKitId);
+        // HARDENING (#98): forçar looping para 0 quando nao ha handle de usuario
+        // Caso contrario o som toca para sempre sem nenhum controle de reproducao
+        looping = 0;
+        DebugLog("Sound Kit ID %d requested looping without user handle; forcing non-looping mode\n", soundKitId);
     }
 
     SE2::SetSoundGroupMaxAudibleBehavior(def->m_loadSoundGroup, 1, 0.0f);
