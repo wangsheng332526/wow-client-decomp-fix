@@ -129,8 +129,8 @@ void WowConnectionNet::SignalWorker(WowConnection* connection, uint32_t flags) {
         return;
     }
 
-    connection->m_refCount.Increment();
-    connection->m_serviceFlags = flags;
+    // HARDENING (#77): usar |= para preservar flags existentes
+    connection->m_serviceFlags |= flags;
     InterlockedExchangeAdd(reinterpret_cast<volatile LONG*>(&connection->m_serviceCount), 1);
 
     for (int32_t i = 0; i < this->m_numWorkers; i++) {
@@ -146,6 +146,9 @@ void WowConnectionNet::SignalWorker(WowConnection* connection, uint32_t flags) {
 
         worker.m_lock.Leave();
     }
+
+    // HARDENING (#77): desfazer o count quando nenhum worker disponivel
+    InterlockedExchangeAdd(reinterpret_cast<volatile LONG*>(&connection->m_serviceCount), -1);
 }
 
 // VERIFY: e172a3d8 manual
