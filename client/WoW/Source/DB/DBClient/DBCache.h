@@ -244,7 +244,12 @@ void DBCache<T, TKey, THashKey>::Load() {
                 }
 
                 bufferSize = size;
+                // HARDENING (#72): checar alocacao
                 buffer = static_cast<uint8_t*>(SMemAlloc(size, __FILE__, __LINE__, 0));
+                if (!buffer) {
+                    corrupt = true;
+                    break;
+                }
             }
 
             OsReadFile(file, buffer, size, &bytesRead);
@@ -263,6 +268,11 @@ void DBCache<T, TKey, THashKey>::Load() {
             }
 
             hash->m_record.Unpack(&data);
+            // HARDENING (#72): validar que leitura nao excedeu o buffer
+            if (data.m_read > data.m_size) {
+                corrupt = true;
+                break;
+            }
             hash->m_loaded = true;
             hash->m_id = key;
             this->ItemAdded(&hash->m_record);
