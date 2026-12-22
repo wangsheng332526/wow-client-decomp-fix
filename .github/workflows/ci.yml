@@ -156,6 +156,40 @@ jobs:
           path: coverage.xml
           if-no-files-found: error
 
+  # Etapa 3: clang-format / clang-tidy
+  lint:
+    name: Lint (clang-format, clang-tidy)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Install clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format clang-tidy
+
+      - name: Configure (clang-tidy)
+        run: cmake -S client -B build/lint -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Debug -DENABLE_TESTS=ON
+
+      - name: Run clang-format (dry-run)
+        run: |
+          cd build/lint
+          find ../../client -name '*.cpp' -o -name '*.h' | xargs clang-format --dry-run --Werror
+
+      - name: Run clang-tidy
+        run: |
+          cd build/lint
+          find ../../client -name '*.cpp' -o -name '*.h' | xargs clang-tidy -p . --warnings-as-errors=''
+
+      - name: Upload lint results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lint-results
+          path: build/lint
 
       - name: Sonar scan skipped (no token)
         if: env.HAS_SONAR_TOKEN != 'true'
