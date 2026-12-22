@@ -131,6 +131,9 @@ void NETEVENTQUEUE::Poll() {
     this->m_critSect.Enter();
 
     bool destroyed = false;
+    // HARDENING: ~NetClient -> Destroy() deleta este NETEVENTQUEUE. A delecao e
+    // adiada para depois do Leave; antes o objeto era liberado e ainda acessado.
+    NetClient* pendingDelete = nullptr;
     this->m_client->m_refCount.Increment();
 
     for (NETEVENTQUEUENODE* node = this->m_eventQueue.Head(); node; node = this->m_eventQueue.Next(node)) {
@@ -168,10 +171,13 @@ void NETEVENTQUEUE::Poll() {
             }
         }
 
-        client = this->m_client;
+        if (!pendingDelete) {
+            client = this->m_client;
 
-        if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
-            delete client;
+            if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
+                pendingDelete = client;
+                destroyed = true;
+            }
         }
     }
 
@@ -179,14 +185,18 @@ void NETEVENTQUEUE::Poll() {
         this->m_client->HandleIdle();
     }
 
-    NetClient* client = this->m_client;
+    if (!pendingDelete) {
+        NetClient* client = this->m_client;
 
-    if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
-        delete client;
+        if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
+            pendingDelete = client;
+        }
     }
 
     this->m_eventQueue.Clear();
     this->m_critSect.Leave();
+
+    delete pendingDelete;
 }
 
 // VERIFY: dd90b2c3 auto

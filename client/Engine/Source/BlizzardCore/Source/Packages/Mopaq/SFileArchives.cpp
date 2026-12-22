@@ -1188,12 +1188,22 @@ void System_SFile::ARCHIVEREC::InitializeTables() {
     }
 
     hashPos = (static_cast<int64_t>(this->m_header.m_hashTablePosHi) << 32) | this->m_header.m_hashTablePos;
+
+    // HARDENING: posicoes/tamanhos vem do cabecalho do arquivo. Sem a validacao a
+    // subtracao unsigned underflowava (~4 GB) e gerava alocacao/leitura absurdas.
+    if (this->m_header.m_blockTablePos < this->m_header.m_hashTablePos
+        || hashPos < 0
+        || static_cast<int64_t>(this->m_header.m_blockTablePos - this->m_header.m_hashTablePos) > this->m_archiveEnd - this->m_archiveOffset - hashPos) {
+        success = false;
+        goto hashError;
+    }
+
     hashDiskSize = this->m_header.m_blockTablePos - this->m_header.m_hashTablePos;
     hashSize = this->m_header.m_hashTableSize * 16;
 
     if (hashDiskSize != hashSize) {
         uint8_t* buffer = static_cast<uint8_t*>(Blizzard::Memory::Allocate(hashDiskSize));
-        success = this->m_file->Read(buffer, this->m_archiveOffset + hashPos, hashDiskSize, nullptr);
+        success = buffer && this->m_file->Read(buffer, this->m_archiveOffset + hashPos, hashDiskSize, nullptr);
 
         if (success) {
             System_MPQEncrypt::Decrypt(reinterpret_cast<uint32_t*>(buffer), hashDiskSize, 0xC3AF3770);
@@ -1229,16 +1239,34 @@ void System_SFile::ARCHIVEREC::InitializeTables() {
         uint32_t blockDiskSize;
 
         if (this->m_header.m_hiBlockTablePos) {
+            // HARDENING: underflow na subtracao do tamanho da tabela estendida.
+            if (this->m_header.m_hiBlockTablePos < this->m_header.m_blockTablePos) {
+                Blizzard::String::QuickFormat<1024> message("Unable to read archive block table: \"%s\"\n", this->m_name);
+                fputs(message.m_buffer, stderr);
+                InitEmptyTables(this, 1);
+                return;
+            }
+
             blockDiskSize = static_cast<uint32_t>(this->m_header.m_hiBlockTablePos) - this->m_header.m_blockTablePos;
         } else {
-            blockDiskSize = static_cast<uint32_t>(this->m_archiveEnd) - this->m_header.m_blockTablePos - static_cast<uint32_t>(this->m_archiveOffset);
+            int64_t span = this->m_archiveEnd - this->m_archiveOffset - blockPos;
+
+            // HARDENING: antes a subtracao unsigned underflowava se blockTablePos > fim.
+            if (blockPos < 0 || span < 0) {
+                Blizzard::String::QuickFormat<1024> message("Unable to read archive block table: \"%s\"\n", this->m_name);
+                fputs(message.m_buffer, stderr);
+                InitEmptyTables(this, 1);
+                return;
+            }
+
+            blockDiskSize = static_cast<uint32_t>(span);
         }
 
         uint32_t blockSize = this->m_header.m_blockTableSize * 16;
 
         if (blockDiskSize != blockSize) {
             uint8_t* buffer = static_cast<uint8_t*>(Blizzard::Memory::Allocate(blockDiskSize));
-            success = this->m_file->Read(buffer, this->m_archiveOffset + blockPos, blockDiskSize, nullptr);
+            success = buffer && this->m_file->Read(buffer, this->m_archiveOffset + blockPos, blockDiskSize, nullptr);
 
             if (success) {
                 System_MPQEncrypt::Decrypt(reinterpret_cast<uint32_t*>(buffer), blockDiskSize, 0xEC83B3A3);
