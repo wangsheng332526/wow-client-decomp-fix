@@ -570,8 +570,8 @@ OS_SEND OsNet::TCPCONN::SendSync(const void* data, uint32_t bytes, uint32_t* byt
             }
 
             fd_set writefds;
-            writefds.fd_array[0] = this->m_sock;
-            writefds.fd_count = 1;
+            FD_ZERO(&writefds);
+            FD_SET(this->m_sock, &writefds);
 
             int32_t wait = startTime - OsGetAsyncTimeMs() + remaining;
 
