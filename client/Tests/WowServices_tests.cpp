@@ -56,7 +56,6 @@ TEST(WowServicesTest, LoginResultStringArray_Count) {
     
     for (int i = 0; i < 41; i++) {
         EXPECT_NE(resultNames[i], nullptr);
-        EXPECT_STREQ(resultNames[i], resultNames[i]);
     }
 }
 
