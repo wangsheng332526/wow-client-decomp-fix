@@ -438,6 +438,15 @@ void OsNet::TCPACCEPT::Init() {
 
             DWORD bytes;
 
+            // HARDENING (#53): validar ponteiro de extensao antes de chamar
+            if (!OsNet::TCPNET::s_AcceptEx) {
+                OsNet::TCPNET::LogWrite("AcceptEx extension not loaded");
+                closesocket(this->m_sock);
+                this->m_sock = INVALID_SOCKET;
+                this->m_lock.Leave();
+                return;
+            }
+
             if (!OsNet::TCPNET::s_AcceptEx(this->m_listen->m_sock, this->m_sock, this->m_addr, 0, sizeof(sockaddr_in) + 16, sizeof(sockaddr_in) + 16, &bytes, &this->m_overlap.m_overlapped) && WSAGetLastError() != WSA_IO_PENDING) {
                 OsNet::TCPNET::LogWrite(OsNet::OSNETERR_ACCEPTEXFAILED);
                 this->m_lock.Leave();
@@ -467,14 +476,20 @@ SOCKET OsNet::TCPACCEPT::Complete(NETCONNADDR* connAddr, int32_t makeSock) {
     SOCKET sock = this->m_sock;
 
     if (makeSock) {
-        sockaddr* selfAddr;
-        int selfSize;
-        sockaddr* peerAddr;
-        int peerSize;
-        OsNet::TCPNET::s_GetAcceptExSockaddrs(this->m_addr, 0, sizeof(sockaddr_in) + 16, sizeof(sockaddr_in) + 16, &selfAddr, &selfSize, &peerAddr, &peerSize);
-        connAddr->peerAddr = *reinterpret_cast<NETADDR*>(peerAddr);
-        connAddr->selfAddr = *reinterpret_cast<NETADDR*>(selfAddr);
-        setsockopt(sock, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, reinterpret_cast<const char*>(&this->m_listen->m_sock), sizeof(this->m_listen->m_sock));
+        // HARDENING (#53): validar ponteiro de extensao antes de chamar
+        if (!OsNet::TCPNET::s_GetAcceptExSockaddrs) {
+            closesocket(sock);
+            sock = INVALID_SOCKET;
+        } else {
+            sockaddr* selfAddr;
+            int selfSize;
+            sockaddr* peerAddr;
+            int peerSize;
+            OsNet::TCPNET::s_GetAcceptExSockaddrs(this->m_addr, 0, sizeof(sockaddr_in) + 16, sizeof(sockaddr_in) + 16, &selfAddr, &selfSize, &peerAddr, &peerSize);
+            connAddr->peerAddr = *reinterpret_cast<NETADDR*>(peerAddr);
+            connAddr->selfAddr = *reinterpret_cast<NETADDR*>(selfAddr);
+            setsockopt(sock, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, reinterpret_cast<const char*>(&this->m_listen->m_sock), sizeof(this->m_listen->m_sock));
+        }
     } else {
         closesocket(sock);
         sock = INVALID_SOCKET;
