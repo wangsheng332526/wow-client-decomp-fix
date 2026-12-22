@@ -1153,6 +1153,11 @@ HUFFNODE* CHuffman::AllocNode(uint32_t linktype) {
 void CHuffman::BuildTree(uint8_t hint) {
     HUFFNODE* node;
 
+    // HARDENING: s_probability tem 9 linhas e 'hint' vem de 8 bits do stream (0..255).
+    if (hint > 8) {
+        hint = 8;
+    }
+
     while ((node = this->m_nodelist.Head()) != nullptr) {
         this->m_nodefreelist.LinkNode(node, 1, nullptr);
     }
