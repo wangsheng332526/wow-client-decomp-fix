@@ -105,7 +105,9 @@ int32_t RealmConnection::HandleCharEnum(uint32_t msgId, uint32_t time, CDataStor
         this->m_characterList.Clear();
     }
 
-    this->m_realmResponse->CharacterListReceived(this, this->m_characterList, success);
+    if (this->m_realmResponse) {
+        this->m_realmResponse->CharacterListReceived(this, this->m_characterList, success);
+    }
 
     return 1;
 }
@@ -208,7 +210,9 @@ int32_t RealmConnection::HandleConnect() {
     }
 
     this->m_authenticated = 0;
-    this->m_realmResponse->HandleConnect(this);
+    if (this->m_realmResponse) {
+        this->m_realmResponse->HandleConnect(this);
+    }
 
     return NetClient::HandleConnect();
 }
@@ -218,9 +222,8 @@ int32_t RealmConnection::HandleConnect() {
 int32_t RealmConnection::HandleDisconnect() {
     if (this->m_realmResponse) {
         this->m_realmResponse->GameServerResult(this, "Disconnected", nullptr, nullptr);
+        this->m_realmResponse->HandleDisconnect(this);
     }
-
-    this->m_realmResponse->HandleDisconnect(this);
 
     return NetClient::HandleDisconnect();
 }
@@ -230,9 +233,8 @@ int32_t RealmConnection::HandleDisconnect() {
 int32_t RealmConnection::HandleCantConnect() {
     if (this->m_realmResponse) {
         this->m_realmResponse->GameServerResult(this, "Can't Connect", nullptr, nullptr);
+        this->m_realmResponse->HandleCantConnect(this);
     }
-
-    this->m_realmResponse->HandleCantConnect(this);
 
     return NetClient::HandleCantConnect();
 }
@@ -245,7 +247,9 @@ int32_t RealmConnection::HandleAddonInfo(uint32_t msgId, uint32_t time, CDataSto
     }
 
     SetAddOnInfoRequest(msg);
-    this->m_realmResponse->AddOnListReceived(this);
+    if (this->m_realmResponse) {
+        this->m_realmResponse->AddOnListReceived(this);
+    }
 
     return 1;
 }
@@ -303,7 +307,9 @@ int32_t RealmConnection::HandleAuthResponse(uint32_t msgId, uint32_t time, CData
         }
     }
 
-    this->m_realmResponse->HandleAuthResponse(this, result);
+    if (this->m_realmResponse) {
+        this->m_realmResponse->HandleAuthResponse(this, result);
+    }
 
     return 1;
 }
@@ -423,17 +429,47 @@ void RealmConnection::RequestCharacterLogin(WOWGUID guid, int32_t a2) {
 // VERIFY: 1d949124 auto
 // OFFSET: 0x00464BC0
 void RealmConnection::PollNet(const void* data, void* param) {
+    // HARDENING (#83): nao segurar a secao critica durante PollEventQueue;
+    // o destrutor da conexao reentra em s_allRealmConnectionsCrit.
     RealmConnection::s_allRealmConnectionsCrit.Enter();
 
-    RealmConnection::REALMCONNECTIONNODE* node = RealmConnection::s_allRealmConnections.Head();
+    uint32_t count = 0;
+    for (RealmConnection::REALMCONNECTIONNODE* n = RealmConnection::s_allRealmConnections.Head();
+         !TSList<RealmConnection::REALMCONNECTIONNODE, TSGetLink<RealmConnection::REALMCONNECTIONNODE> >::IsEnd(n);
+         n = RealmConnection::s_allRealmConnections.RawNext(n)) {
+        if (n->m_connection) {
+            count++;
+        }
+    }
 
-    while (!TSList<RealmConnection::REALMCONNECTIONNODE, TSGetLink<RealmConnection::REALMCONNECTIONNODE> >::IsEnd(node)) {
-        RealmConnection::REALMCONNECTIONNODE* next = RealmConnection::s_allRealmConnections.RawNext(node);
-        node->m_connection->PollEventQueue();
-        node = next;
+    RealmConnection** conns = static_cast<RealmConnection**>(count ? SMemAlloc(sizeof(RealmConnection*) * count, __FILE__, __LINE__, 0x0) : nullptr);
+    uint32_t i = 0;
+    if (conns) {
+        for (RealmConnection::REALMCONNECTIONNODE* n = RealmConnection::s_allRealmConnections.Head();
+             !TSList<RealmConnection::REALMCONNECTIONNODE, TSGetLink<RealmConnection::REALMCONNECTIONNODE> >::IsEnd(n) && i < count;
+             n = RealmConnection::s_allRealmConnections.RawNext(n)) {
+            if (n->m_connection) {
+                n->m_connection->m_refCount.Increment();
+                conns[i++] = n->m_connection;
+            }
+        }
+        count = i;
+    } else {
+        count = 0;
     }
 
     RealmConnection::s_allRealmConnectionsCrit.Leave();
+
+    for (uint32_t j = 0; j < count; j++) {
+        conns[j]->PollEventQueue();
+        if (conns[j]->m_refCount.Decrement() == 0 && conns[j]->m_deleteMe) {
+            delete conns[j];
+        }
+    }
+
+    if (conns) {
+        SMemFree(conns, __FILE__, __LINE__, 0x0);
+    }
 }
 
 // VERIFY: 5c037920 manual

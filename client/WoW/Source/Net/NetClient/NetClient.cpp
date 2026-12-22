@@ -83,6 +83,11 @@ void NetClient::WCMessageReady(WowConnection* connection, uint32_t timeStamp, CD
     InterlockedExchangeAdd(reinterpret_cast<volatile LONG*>(&this->m_bytesReceived), msg->m_size);
     msg->m_read = 0;
 
+    // HARDENING (#82): pacote curto nao deve produzir msgId fora do buffer.
+    if ((msg->m_size - msg->m_read) < static_cast<int32_t>(sizeof(uint16_t))) {
+        return;
+    }
+
     uint16_t msgId;
     msg->Get(msgId);
 
@@ -514,7 +519,16 @@ void NetClient::WCDisconnected(WowConnection* connection, uint32_t timeStamp, co
 // VERIFY: 4a65a25e manual
 // OFFSET: 0x00632730
 void NetClient::HandleAuthChallenge(WowConnection* connection, CDataStore* msg) {
+    // HARDENING (#82): valida tamanho minimo e alocacao.
+    const int32_t need = static_cast<int32_t>(sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t) * 8);
+    if (!msg || (msg->m_size - msg->m_read) < need) {
+        return;
+    }
+
     AuthenticationChallenge* challenge = static_cast<AuthenticationChallenge*>(SMemAlloc(sizeof(AuthenticationChallenge), __FILE__, __LINE__, 0));
+    if (!challenge) {
+        return;
+    }
 
     uint32_t difficulty;
     msg->Get(difficulty);
@@ -855,6 +869,13 @@ NetClient::HELDMESSAGE::~HELDMESSAGE() {
 // VERIFY: e0527e61 manual
 // OFFSET: 0x00632E00
 void NetClient::HandleRedirectClient(WowConnection* connection, CDataStore* msg) {
+    // HARDENING (#82): valida tamanho minimo antes de ler campos.
+    const int32_t need = static_cast<int32_t>(sizeof(uint32_t) + sizeof(uint16_t) + sizeof(uint32_t) + 20);
+    if (!msg || (msg->m_size - msg->m_read) < need) {
+        connection->Disconnect();
+        return;
+    }
+
     uint32_t address = 0;
     uint16_t port = 0;
     this->m_redirectKey = 0;
