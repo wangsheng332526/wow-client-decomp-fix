@@ -167,6 +167,11 @@ foreach (target Wow WowClient MapViewer M2Viewer GxTest MpqTest BlpTest DbcTest 
 endforeach ()
 
 # Testes de unidade (obrigatórios para coverage de 98%+)
+# Cobertura exige testes; define antes do add_subdirectory para nao ser tarde.
+if (CMAKE_BUILD_TYPE STREQUAL "Coverage" OR CMAKE_COVERAGE)
+    set(ENABLE_TESTS ON)
+endif()
+
 if (ENABLE_TESTS)
     # enable_testing no diretorio raiz: sem isto o CTestTestfile fica so em
     # Tests/ e `ctest` na raiz da build nao encontra teste nenhum.
@@ -174,7 +179,4 @@ if (ENABLE_TESTS)
     add_subdirectory(Tests)
 endif ()
 
-# Força habilitação dos testes quando Cobertura é requerida
-if (CMAKE_BUILD_TYPE STREQUAL "Coverage" OR CMAKE_COVERAGE)
-    set(ENABLE_TESTS ON CACHE BOOL "Enable unit tests" FORCE)
-endif()
+

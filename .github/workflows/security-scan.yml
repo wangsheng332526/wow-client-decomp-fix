@@ -10,32 +10,38 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
   group: security-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  security-scan:
-    name: Security Scan
-    # O gate e o workflow_run do CI abaixo.
+  codeql:
+    name: CodeQL (C/C++)
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: windows-2022
+    timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Em workflow_run o checkout padrao seria a branch default; usa o commit do CI.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          languages: cpp
 
-      - name: Configure
-        run: cmake -S client -B build/security -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
 
       - name: Build
-        run: cmake --build build/security --parallel
+        run: cmake -S client -B build/security -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build/security --parallel
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
 
       - name: Verify artifact and record checksum
         shell: pwsh
@@ -52,7 +58,7 @@ jobs:
           "WOWCLIENT_SHA256=$($hash.Hash)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Upload checksum
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: wowclient-sha256
           path: client/bin/Win/WowClient64.exe
