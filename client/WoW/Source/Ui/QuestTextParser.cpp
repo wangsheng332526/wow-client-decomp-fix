@@ -323,10 +323,13 @@ static bool SpellParserGetCondition(const char** cursor) {
         count++;
     }
 
-    SpellRec spell;
-
     if (!count) {
         return false;
+    }
+
+    // HARDENING: digits tem 11 bytes; limita antes de copiar (texto com >10 digitos estourava).
+    if (count > 10) {
+        count = 10;
     }
 
     char digits[11];

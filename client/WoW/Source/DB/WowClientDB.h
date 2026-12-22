@@ -9,6 +9,8 @@
 #include "Engine/Source/Storm/H/storm.h"
 
 extern int32_t g_clientDbPerformCompress;
+// HARDENING (#87): tamanho da string table do DB sendo carregado (uso sequencial).
+extern uint32_t g_clientDbStringTableSize;
 
 uint8_t* DecompressRow(const uint8_t* src, uint32_t size, uint8_t* dst);
 uint32_t CompressRow(const uint8_t* src, uint32_t size, uint8_t* dst);
@@ -119,7 +121,9 @@ void WowClientDB_Common<T>::Load(const char* file, int32_t line) {
         SErrDisplayAppFatalCustom(0x85100079, "Unable to read record count from %s", T::GetFilename());
     }
 
-    if (!this->m_numRecords) {
+    // HARDENING: contagem vem do arquivo; negativo virava alocacao gigante e
+    // um valor absurdo esgotava a memoria. Rejeita fora de uma faixa plausivel.
+    if (this->m_numRecords <= 0 || this->m_numRecords > 0x1000000) {
         SFileCloseFile(f);
         return;
     }
@@ -152,6 +156,8 @@ void WowClientDB_Common<T>::Load(const char* file, int32_t line) {
 
     char* strings = static_cast<char*>(SMemAlloc(stringSize, file, line, 0));
     this->m_strings = strings;
+    // HARDENING (#87): exposto para validacao de offsets de string em Read().
+    g_clientDbStringTableSize = stringSize;
     this->m_maxID = 0;
     this->m_minID = 0xFFFFFFF;
 
@@ -162,7 +168,10 @@ void WowClientDB_Common<T>::Load(const char* file, int32_t line) {
     }
 
     SFileCloseFile(f);
-    this->m_loaded = 1;
+    // HARDENING (#91): RLE registra o modo no LoadRecords (1=raw,2=compressed).
+    if (!this->m_loaded) {
+        this->m_loaded = 1;
+    }
 }
 
 template <class T>
@@ -208,8 +217,16 @@ void WowClientDB<T>::LoadRecords(SFileImpl* f, const char* file, int32_t line) {
         this->m_minID = id < this->m_minID ? id : this->m_minID;
     }
 
-    this->m_recordsById = new (__FILE__, __LINE__) T*[this->m_maxID - this->m_minID + 1];
-    memset(this->m_recordsById, 0, sizeof(T*) * (this->m_maxID - this->m_minID + 1));
+    // HARDENING: o intervalo de ids vem do arquivo; em 32 bits 'max - min + 1'
+    // podia overflowar para negativo (new[] gigante) - calcula em 64 bits e limita.
+    int64_t indexCount = static_cast<int64_t>(this->m_maxID) - static_cast<int64_t>(this->m_minID) + 1;
+
+    if (indexCount <= 0 || indexCount > 0x1000000) {
+        return;
+    }
+
+    this->m_recordsById = new (__FILE__, __LINE__) T*[static_cast<size_t>(indexCount)];
+    memset(this->m_recordsById, 0, sizeof(T*) * static_cast<size_t>(indexCount));
 
     for (int32_t i = 0; i < this->m_numRecords; i++) {
         if constexpr (T::s_generatedID) {
@@ -254,6 +271,10 @@ void WowClientDB<T>::Free() {
         SMemFree(const_cast<char*>(this->m_strings), nullptr, 0, 0);
         this->m_strings = nullptr;
     }
+
+    // HARDENING: sem isto um segundo Free()/destruicao repetia os destrutores sobre ponteiros nulos.
+    this->m_loaded = 0;
+    this->m_numRecords = 0;
 }
 
 // VERIFY: 8b24b7bc auto
@@ -310,13 +331,20 @@ template <class T>
 void WowClientDB_RLE<T>::LoadRecords(SFileImpl* f, const char* file, int32_t line) {
     T rec;
     uint32_t compressedSize = 0;
+    // HARDENING (#91): modo fixado no load (evita CVar mudar em runtime).
+    const bool compressed = g_clientDbPerformCompress != 0;
+    this->m_loaded = compressed ? 2 : 1;
 
-    if (!g_clientDbPerformCompress) {
+    if (!compressed) {
         this->m_data = static_cast<T*>(SMemAlloc(sizeof(T) * this->m_numRecords, file, line, 0));
+
+        if (!this->m_data) {
+            return;
+        }
     }
 
     for (int32_t i = 0; i < this->m_numRecords; i++) {
-        if (g_clientDbPerformCompress) {
+        if (compressed) {
             rec.Read(f, this->m_strings);
             compressedSize += CompressRow(reinterpret_cast<const uint8_t*>(&rec), sizeof(T), nullptr);
 
@@ -340,13 +368,31 @@ void WowClientDB_RLE<T>::LoadRecords(SFileImpl* f, const char* file, int32_t lin
         }
     }
 
-    T** index = static_cast<T**>(SMemAlloc(sizeof(T*) * this->m_numRecords + sizeof(T*) * (this->m_maxID - this->m_minID) + sizeof(T*), file, line, 0));
+    // HARDENING: intervalo de ids em 64 bits; antes 'sizeof(T*) * (max - min)'
+    // podia overflowar/negativar e o memset usava tamanho inconsistente.
+    int64_t indexCount = static_cast<int64_t>(this->m_maxID) - static_cast<int64_t>(this->m_minID) + 1;
+
+    if (indexCount <= 0 || indexCount > 0x1000000) {
+        return;
+    }
+
+    T** index = static_cast<T**>(SMemAlloc(sizeof(T*) * this->m_numRecords + sizeof(T*) * indexCount, file, line, 0));
+
+    if (!index) {
+        return;
+    }
+
     this->m_records = index;
     this->m_recordsById = &index[this->m_numRecords];
-    memset(this->m_recordsById, 0, sizeof(T*) * (this->m_maxID - this->m_minID) + sizeof(T*));
+    memset(this->m_recordsById, 0, sizeof(T*) * indexCount);
 
-    if (g_clientDbPerformCompress) {
+    if (compressed) {
         this->m_data = static_cast<T*>(SMemAlloc(compressedSize, file, line, 0));
+
+        if (!this->m_data) {
+            return;
+        }
+
         SFile::SetFilePointer(f, 20, nullptr, 0);
 
         uint8_t* dst = reinterpret_cast<uint8_t*>(this->m_data);
@@ -419,7 +465,7 @@ int32_t WowClientDB_RLE<T>::GetRecordByIndex(int32_t index, T* rec) const {
         return 0;
     }
 
-    if (g_clientDbPerformCompress) {
+    if (this->m_loaded == 2) {
         DecompressRow(reinterpret_cast<const uint8_t*>(this->m_records[index]), sizeof(T), reinterpret_cast<uint8_t*>(rec));
     } else {
         *rec = *this->m_records[index];

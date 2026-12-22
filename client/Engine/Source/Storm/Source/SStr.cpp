@@ -415,6 +415,11 @@ size_t STORMAPI SStrCopy(char* dest, const char* source, size_t destsize) {
         return 0;
     }
 
+    // HARDENING: sem capacidade nao ha onde gravar nem o terminador.
+    if (!destsize) {
+        return 0;
+    }
+
     char* curr = dest;
 
     if (destsize == STORM_MAX_STR) {
@@ -438,6 +443,11 @@ size_t STORMAPI SStrCopy(char* dest, const char* source, size_t destsize) {
 size_t STORMAPI SStrCopyUTF8(char* dest, const char* source, size_t destsize, size_t maxchars) {
     if (!dest || !source) {
         SErrSetLastError(STORM_ERROR_INVALID_PARAMETER);
+        return 0;
+    }
+
+    // HARDENING: sem capacidade nao ha onde gravar nem o terminador.
+    if (!destsize) {
         return 0;
     }
 
@@ -568,25 +578,24 @@ size_t STORMAPI SStrPack(char* dest, const char* source, size_t destsize) {
     }
 
     char* curr = dest;
+    char* limit = dest + destsize - 1;
 
-    while (*curr) {
+    // HARDENING (#46): nao varre alem do buffer destino.
+    while (*curr && curr < limit) {
         curr++;
     }
 
-    if (destsize == STORM_MAX_STR) {
-        while (*source) {
-            *curr++ = *source++;
-        }
-    } else {
-        char* end = dest + destsize - 1;
+    if (curr >= limit) {
+        *limit = 0;
+        return static_cast<size_t>(limit - dest);
+    }
 
-        while (*source && curr < end) {
-            *curr++ = *source++;
-        }
+    while (*source && curr < limit) {
+        *curr++ = *source++;
     }
 
     *curr = 0;
-    return curr - dest;
+    return static_cast<size_t>(curr - dest);
 }
 
 // VERIFY: 98987d37 manual
@@ -958,6 +967,11 @@ const char* SStrStrUTF8I(const char* string, const char* search) {
 char* Int64ToString(int64_t num, char* buf, size_t destsize) {
     char nbuf[32];
 
+    // HARDENING: sem capacidade nao ha onde gravar nem o terminador.
+    if (!destsize) {
+        return buf;
+    }
+
     if (destsize > sizeof(nbuf)) {
         destsize = sizeof(nbuf);
     }
@@ -991,7 +1005,8 @@ char* Int64ToString(int64_t num, char* buf, size_t destsize) {
 
     char* dest = buf;
 
-    while (curr >= nbuf) {
+    // HARDENING: 'curr > nbuf' (antes 'curr >= nbuf' lia nbuf[-1]).
+    while (curr > nbuf) {
         *dest++ = *--curr;
     }
 

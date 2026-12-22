@@ -355,6 +355,8 @@ int32_t ObjectAlloc(uint32_t heapId, uint32_t* memHandle, void** objectPtr, bool
 
     if (heapId >= s_globals.objects.Count()) {
         SErrSetLastError(STORM_ERROR_INVALID_PARAMETER);
+        // HARDENING: faltava liberar o lock (deadlock em toda alocacao seguinte).
+        s_globalsLock.Leave();
         return 0;
     }
 

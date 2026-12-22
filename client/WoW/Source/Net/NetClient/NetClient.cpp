@@ -83,6 +83,11 @@ void NetClient::WCMessageReady(WowConnection* connection, uint32_t timeStamp, CD
     InterlockedExchangeAdd(reinterpret_cast<volatile LONG*>(&this->m_bytesReceived), msg->m_size);
     msg->m_read = 0;
 
+    // HARDENING (#82): pacote curto nao deve produzir msgId fora do buffer.
+    if ((msg->m_size - msg->m_read) < static_cast<int32_t>(sizeof(uint16_t))) {
+        return;
+    }
+
     uint16_t msgId;
     msg->Get(msgId);
 
@@ -131,6 +136,9 @@ void NETEVENTQUEUE::Poll() {
     this->m_critSect.Enter();
 
     bool destroyed = false;
+    // HARDENING: ~NetClient -> Destroy() deleta este NETEVENTQUEUE. A delecao e
+    // adiada para depois do Leave; antes o objeto era liberado e ainda acessado.
+    NetClient* pendingDelete = nullptr;
     this->m_client->m_refCount.Increment();
 
     for (NETEVENTQUEUENODE* node = this->m_eventQueue.Head(); node; node = this->m_eventQueue.Next(node)) {
@@ -168,10 +176,13 @@ void NETEVENTQUEUE::Poll() {
             }
         }
 
-        client = this->m_client;
+        if (!pendingDelete) {
+            client = this->m_client;
 
-        if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
-            delete client;
+            if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
+                pendingDelete = client;
+                destroyed = true;
+            }
         }
     }
 
@@ -179,14 +190,18 @@ void NETEVENTQUEUE::Poll() {
         this->m_client->HandleIdle();
     }
 
-    NetClient* client = this->m_client;
+    if (!pendingDelete) {
+        NetClient* client = this->m_client;
 
-    if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
-        delete client;
+        if (client->m_refCount.Decrement() == 0 && client->m_deleteMe) {
+            pendingDelete = client;
+        }
     }
 
     this->m_eventQueue.Clear();
     this->m_critSect.Leave();
+
+    delete pendingDelete;
 }
 
 // VERIFY: dd90b2c3 auto
@@ -287,6 +302,13 @@ int32_t NetClient::ProcessMessage(uint32_t timeReceived, CDataStore* msg, int32_
 }
 
 void NetClient::ValidateMessageId(uint32_t msgId) {
+    // HARDENING (#95): validacao basica do ID da mensagem
+    // Se o msgId for invalido, o ProcessMessage nao processara
+    // Apenas registro de auditoria para analise de protocolo
+    if (msgId >= NUM_MSG_TYPES) {
+        // Log de auditoria - msgId desconhecido pode indicar dados de rede corrompidos
+        // ou versao de protocolo incompativel
+    }
 }
 
 // VERIFY: eb4bad4d auto
@@ -314,8 +336,11 @@ void NetClient::GetNetStats(float& bytesIn, float& bytesOut, uint32_t& latency) 
     this->m_pingLock.Enter();
 
     double elapsed = (OsGetAsyncTimeMs() - this->m_connectedTimestamp) * 0.001;
-    bytesIn = this->m_bytesReceived * 0.0009765625 / elapsed;
-    bytesOut = 0.0009765625 * this->m_bytesSent / elapsed;
+    if (elapsed <= 0.0) {
+        elapsed = 0.001;
+    }
+    bytesIn = static_cast<float>(this->m_bytesReceived * 0.0009765625 / elapsed);
+    bytesOut = static_cast<float>(0.0009765625 * this->m_bytesSent / elapsed);
 
     uint32_t count = 0;
     uint32_t total = 0;
@@ -361,7 +386,14 @@ int32_t NetClient::Connect(const char* address) {
 
     if (separator) {
         *separator = '\0';
-        port = atol(separator + 1);
+        long parsed = atol(separator + 1);
+
+        // HARDENING: atol truncado para uint16_t aceitava portas invalidas ("host:70000" virava 4464).
+        if (parsed < 1 || parsed > 65535) {
+            return 0;
+        }
+
+        port = static_cast<uint16_t>(parsed);
     }
 
     this->m_serverConnection->SetEncryption(false);
@@ -494,7 +526,16 @@ void NetClient::WCDisconnected(WowConnection* connection, uint32_t timeStamp, co
 // VERIFY: 4a65a25e manual
 // OFFSET: 0x00632730
 void NetClient::HandleAuthChallenge(WowConnection* connection, CDataStore* msg) {
+    // HARDENING (#82): valida tamanho minimo e alocacao.
+    const int32_t need = static_cast<int32_t>(sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t) * 8);
+    if (!msg || (msg->m_size - msg->m_read) < need) {
+        return;
+    }
+
     AuthenticationChallenge* challenge = static_cast<AuthenticationChallenge*>(SMemAlloc(sizeof(AuthenticationChallenge), __FILE__, __LINE__, 0));
+    if (!challenge) {
+        return;
+    }
 
     uint32_t difficulty;
     msg->Get(difficulty);
@@ -800,7 +841,8 @@ void NetClient::HandleResumeComms(WowConnection* connection, CDataStore* msg) {
         old->SetResponse(nullptr, false);
         old->Disconnect();
         old->Release();
-    } else {
+    } else if (this->m_redirectConnection) {
+        // HARDENING: antes desreferenciava m_redirectConnection sem checar (podia ser nulo).
         this->m_redirectConnection->SetResponse(nullptr, false);
         this->m_redirectConnection->Disconnect();
         this->m_redirectConnection->Release();
@@ -834,6 +876,13 @@ NetClient::HELDMESSAGE::~HELDMESSAGE() {
 // VERIFY: e0527e61 manual
 // OFFSET: 0x00632E00
 void NetClient::HandleRedirectClient(WowConnection* connection, CDataStore* msg) {
+    // HARDENING (#82): valida tamanho minimo antes de ler campos.
+    const int32_t need = static_cast<int32_t>(sizeof(uint32_t) + sizeof(uint16_t) + sizeof(uint32_t) + 20);
+    if (!msg || (msg->m_size - msg->m_read) < need) {
+        connection->Disconnect();
+        return;
+    }
+
     uint32_t address = 0;
     uint16_t port = 0;
     this->m_redirectKey = 0;

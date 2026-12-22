@@ -4776,6 +4776,12 @@ int32_t Packet_SMSG_SPELL_UPDATE_CHAIN_TARGETS(void* param, NETMESSAGE msgId, ui
     msg->Get(reinterpret_cast<uint32_t&>(spellId));
     uint32_t count = 0;
     msg->Get(count);
+
+    // HARDENING: 'count' vem do servidor; limita a pilha e o restante da mensagem.
+    if (count > 64 || msg->m_read > msg->m_size || count > (msg->m_size - msg->m_read) / sizeof(WOWGUID)) {
+        return 0;
+    }
+
     TSStackArray<WOWGUID> targets(static_cast<WOWGUID*>(alloca(sizeof(WOWGUID) * count)), count, 1);
 
     for (uint32_t i = 0; i < count; i++) {

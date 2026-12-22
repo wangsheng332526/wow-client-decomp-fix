@@ -1209,7 +1209,10 @@ FMOD_RESULT SE2::AttachMonitorDSP(SESound* sound) {
 // VERIFY: 82b7c600 auto
 // OFFSET: 0x00878960
 static FMOD_RESULT F_CALLBACK MonitorDSPCallback(FMOD_DSP_STATE* dspState, float* inBuffer, float* outBuffer, unsigned int length, int inChannels, int outChannels) {
-    memcpy(outBuffer, inBuffer, length * sizeof(float));
+    // HARDENING: outBuffer tem length * outChannels floats; copiava so 'length'
+    // (deixando o resto nao inicializado) e podia ler alem de inBuffer.
+    unsigned int channels = inChannels < outChannels ? static_cast<unsigned int>(inChannels) : static_cast<unsigned int>(outChannels);
+    memcpy(outBuffer, inBuffer, length * channels * sizeof(float));
 
     if (s_userMonitorDSPCallback) {
         s_userMonitorDSPCallback(inBuffer, length);

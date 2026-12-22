@@ -464,8 +464,14 @@ static int32_t Packet_SMSG_UPDATE_ACCOUNT_DATA(void* param, NETMESSAGE msgId, ui
             uint32_t size;
             msg->Get(size);
 
+            // HARDENING: 'size' vem do servidor; teto evita alloca/SMemAlloc absurdos.
+            if (size > 0x1000000) {
+                size = 0;
+            }
+
             if (size) {
-                uint32_t compressedSize = msg->m_size - msg->m_read;
+                // HARDENING: evita underflow se m_read passar de m_size.
+                uint32_t compressedSize = msg->m_read <= msg->m_size ? msg->m_size - msg->m_read : 0;
                 void* compressed;
                 msg->GetDataInSitu(compressed, compressedSize);
 
@@ -482,12 +488,13 @@ static int32_t Packet_SMSG_UPDATE_ACCOUNT_DATA(void* param, NETMESSAGE msgId, ui
 
                 uint32_t uncompressedSize = size;
 
-                if (!zlib_uncompress(buffer, &uncompressedSize, static_cast<const uint8_t*>(compressed), compressedSize)) {
+                // HARDENING: SMemAlloc pode falhar; nunca descomprimir em buffer nulo.
+                if (buffer && !zlib_uncompress(buffer, &uncompressedSize, static_cast<const uint8_t*>(compressed), compressedSize)) {
                     uint32_t bytesWritten;
                     OsWriteFile(file, buffer, uncompressedSize, &bytesWritten);
                 }
 
-                if (!stackBuffer) {
+                if (!stackBuffer && buffer) {
                     SMemFree(buffer, __FILE__, __LINE__, 0);
                 }
             }

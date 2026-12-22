@@ -140,14 +140,12 @@ target_include_directories(DivxDecoder
 if (WOWDECOMP_ARCH_32)
     set(DIVXDECODER_IMPORT_LIB ${CMAKE_CURRENT_BINARY_DIR}/DivxDecoder.lib)
 
-    execute_process(
+    add_custom_command(
+        OUTPUT ${DIVXDECODER_IMPORT_LIB}
         COMMAND ${CMAKE_AR} /NOLOGO /MACHINE:X86 /DEF:${CMAKE_CURRENT_SOURCE_DIR}/DivxDecoder/DivxDecoder.def /OUT:${DIVXDECODER_IMPORT_LIB}
-        RESULT_VARIABLE DIVXDECODER_RESULT
+        COMMENT "Generating DivxDecoder.lib import library"
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/DivxDecoder/DivxDecoder.def
     )
-
-    if (NOT DIVXDECODER_RESULT EQUAL 0)
-        message(FATAL_ERROR "DivxDecoder: creating the import library failed")
-    endif ()
 
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/DivxDecoder/DivxDecoder.def)
 
@@ -157,13 +155,19 @@ if (WOWDECOMP_ARCH_32)
     )
 
     set(DIVXDECODER_DLL ${CMAKE_CURRENT_SOURCE_DIR}/DivxDecoder/DivxDecoder.dll)
+    set(DIVXDECODER_DLL_DEST ${CMAKE_BINARY_DIR}/bin/Win/DivxDecoder.dll)
+    set(HAVE_DIVXDECODER_DLL AND EXISTS ${DIVXDECODER_DLL} AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/DivxDecoder/DivxDecoder.def)
 
-    if (EXISTS ${DIVXDECODER_DLL})
-        add_custom_target(DivxDecoderDll
-            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/bin/Win
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${DIVXDECODER_DLL} ${CMAKE_SOURCE_DIR}/bin/Win/DivxDecoder.dll
+    if (${HAVE_DIVXDECODER_DLL})
+        add_custom_command(
+            OUTPUT ${DIVXDECODER_DLL_DEST}
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/bin/Win
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${DIVXDECODER_DLL} ${DIVXDECODER_DLL_DEST}
+            DEPENDS ${DIVXDECODER_DLL}
+            COMMENT "Copying DivxDecoder.dll to build output"
         )
 
+        add_custom_target(DivxDecoderDll ALL DEPENDS ${DIVXDECODER_DLL_DEST})
         add_dependencies(DivxDecoder DivxDecoderDll)
     else ()
         message(WARNING "DivxDecoder: ${DIVXDECODER_DLL} is missing. Copy DivxDecoder.dll from a 3.3.5a (12340) client there; Win32 builds need it next to the executables.")

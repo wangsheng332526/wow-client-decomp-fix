@@ -39,6 +39,12 @@ static void FatalError(size_t bytes, const char* filename, int32_t linenumber) {
 // VERIFY: a5777d4c auto
 // OFFSET: 0x0076E540
 void* STORMAPI SMemAlloc(size_t bytes, const char* filename, int32_t linenumber, uint32_t flags) {
+    // HARDENING (#64): checar overflow antes do alinhamento
+    if (bytes > SIZE_MAX - 7) {
+        FatalError(bytes, filename, linenumber);
+        return nullptr;
+    }
+
     size_t size = (bytes + 7) & ~static_cast<size_t>(7);
     void* ptr = (flags & SMEM_FLAG_ZEROMEMORY) ? calloc(1, size) : malloc(size);
 
@@ -47,8 +53,6 @@ void* STORMAPI SMemAlloc(size_t bytes, const char* filename, int32_t linenumber,
         return nullptr;
     }
 
-    _msize(ptr);
-
     return ptr;
 }
 
@@ -56,7 +60,6 @@ void* STORMAPI SMemAlloc(size_t bytes, const char* filename, int32_t linenumber,
 // OFFSET: 0x0076E5A0
 int32_t STORMAPI SMemFree(void* ptr, const char* filename, int32_t linenumber, uint32_t flags) {
     if (ptr) {
-        _msize(ptr);
         free(ptr);
     }
 
@@ -80,6 +83,12 @@ void* STORMAPI SMemReAlloc(void* ptr, size_t bytes, const char* filename, int32_
         return SMemAlloc(bytes, filename, linenumber, flags);
     }
 
+    // HARDENING (#48): realloc(ptr,0) pode liberar ptr e retornar NULL.
+    if (bytes == 0) {
+        SMemFree(ptr, filename, linenumber, 0);
+        return nullptr;
+    }
+
     size_t oldsize = _msize(ptr);
 
     if (flags & SMEM_FLAG_NOREALLOC) {
@@ -90,10 +99,7 @@ void* STORMAPI SMemReAlloc(void* ptr, size_t bytes, const char* filename, int32_
     void* newptr = realloc(ptr, size);
 
     if (!newptr) {
-        if (size) {
-            FatalError(bytes, filename, linenumber);
-        }
-
+        FatalError(bytes, filename, linenumber);
         return nullptr;
     }
 

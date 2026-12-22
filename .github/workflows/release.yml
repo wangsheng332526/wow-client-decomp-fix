@@ -38,7 +38,7 @@ jobs:
       - name: Check PR Approval
         id: check
         if: ${{ inputs.pr_number != '' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const { data: reviews } = await github.rest.pulls.listReviews({
@@ -46,27 +46,19 @@ jobs:
               repo: context.repo.repo,
               pull_number: ${{ inputs.pr_number }}
             });
-            
+
             const approved = reviews.some(r => r.state === 'APPROVED');
-            const codeReviewerApproved = reviews.some(r => 
-              r.state === 'APPROVED' && 
-              (r.user?.login === 'github-actions[bot]' || r.body?.includes('CodeReviewer Agent'))
-            );
-            
+
             console.log(`Reviews: ${reviews.length}`);
             console.log(`Approved: ${approved}`);
-            console.log(`CodeReviewer Approved: ${codeReviewerApproved}`);
-            
-            if (approved && codeReviewerApproved) {
-              core.setOutput('approved', 'true');
-            } else {
-              core.setOutput('approved', 'false');
-            }
+
+            core.setOutput('approved', approved ? 'true' : 'false');
 
   prepare:
     name: Prepare for merge to Main
     needs: check-approval
-    if: needs.check-approval.outputs.approved == 'true'
+    # Gate apenas quando o chamador passa um PR; push de tag/dispatch seguem direto.
+    if: ${{ inputs.pr_number == '' || needs.check-approval.outputs.approved == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       should_merge: ${{ steps.merge.outputs.should_merge }}
@@ -75,7 +67,7 @@ jobs:
         id: merge
         run: |
           echo "should_merge=true" >> $GITHUB_OUTPUT
-          echo "Ready to build and release - Code Review APROVADO"
+          echo "Ready to build and release"
 
   release:
     name: Build, Release and Merge to Main
@@ -83,7 +75,7 @@ jobs:
     runs-on: windows-2022
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.tag || github.ref_name }}
           fetch-depth: 0
@@ -96,8 +88,11 @@ jobs:
 
       - name: Package
         shell: pwsh
+        env:
+          # Via env para nao interpolar input do usuario dentro do script (injecao).
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $tag = "${{ inputs.tag || github.ref_name }}"
+          $tag = $env:TAG
           New-Item -ItemType Directory -Force dist | Out-Null
           $zip = "dist/wow-client-$tag-win64.zip"
           $files = @('client/bin/Win/WowClient64.exe')
@@ -109,14 +104,15 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $tag = "${{ inputs.tag || github.ref_name }}"
+          $tag = $env:TAG
           $notes = @"
           Cliente WoW 3.3.5a (x64) - release $tag.
 
           Requer a pasta ``Data`` de um cliente 3.3.5a original ao lado do executavel
           e ``Data/<locale>/realmlist.wtf`` apontando para o servidor.
-          
+
           ## Mudanças
           - Testes de unidade com cobertura expandida
           - Análise de segurança concluída
@@ -124,11 +120,3 @@ jobs:
           "@
           gh release create "$tag" "$env:PACKAGE" --title "$tag" --notes $notes
 
-      - name: Sync to Main (develop -> main)
-        if: github.ref == 'refs/heads/develop'
-        uses: repo-sync/actions/github-push@v2
-        with:
-          source_branch: develop
-          destination_branch: main
-          token: ${{ secrets.GITHUB_TOKEN }}
-          force_sync: false

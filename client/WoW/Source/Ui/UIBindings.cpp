@@ -555,13 +555,19 @@ void CGUIBindings::LoadBindingsCallback(HOSFILE localFile, HOSFILE file, void* p
     if (file != OS_INVALID_FILE) {
         uint32_t size = static_cast<uint32_t>(OsGetFileSize(file));
 
-        if (size) {
-            char* buffer = static_cast<char*>(alloca(size + 1));
-            uint32_t bytesRead;
+        // HARDENING: evita alloca em arquivo grande e limita leitura.
+        const uint32_t kMaxBindingFileSize = 1024u * 1024u;
+        if (size > 0 && size < kMaxBindingFileSize) {
+            char* buffer = static_cast<char*>(SMemAlloc(size + 1, __FILE__, __LINE__, 0x0));
+            if (buffer) {
+                uint32_t bytesRead = 0;
 
-            if (OsReadFile(file, buffer, size, &bytesRead)) {
-                buffer[bytesRead] = '\0';
-                CGUIBindings::LoadBindings(set, buffer);
+                if (OsReadFile(file, buffer, size, &bytesRead) && bytesRead <= size) {
+                    buffer[bytesRead] = '\0';
+                    CGUIBindings::LoadBindings(set, buffer);
+                }
+
+                SMemFree(buffer, __FILE__, __LINE__, 0x0);
             }
         }
     }

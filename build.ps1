@@ -24,6 +24,9 @@
 .PARAMETER ConfigureOnly
     Apenas roda o CMake configure, sem compilar.
 
+.PARAMETER Test
+    Configura com ENABLE_TESTS=ON, compila tudo e roda o ctest no fim.
+
 .PARAMETER CMakePath
     Caminho explicito para cmake.exe (senao procura no PATH e nos locais comuns).
 
@@ -49,6 +52,8 @@ param(
     [switch]$Clean,
 
     [switch]$ConfigureOnly,
+
+    [switch]$Test,
 
     [string]$CMakePath
 )
@@ -129,6 +134,10 @@ $configureArgs = @(
     '-A', $Arch
 )
 
+if ($Test) {
+    $configureArgs += '-DENABLE_TESTS=ON'
+}
+
 if ($Arch -eq 'Win32') {
     $nasm = Find-Nasm
 
@@ -160,6 +169,26 @@ if (-not $ConfigureOnly) {
 
     if ($LASTEXITCODE -ne 0) {
         throw "Build falhou (exit $LASTEXITCODE)."
+    }
+
+    if ($Test) {
+        & $cmake --build $buildDir --config $Config --parallel
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Build dos testes falhou (exit $LASTEXITCODE)."
+        }
+
+        $ctest = Join-Path (Split-Path $cmake -Parent) 'ctest.exe'
+
+        if (-not (Test-Path $ctest)) {
+            $ctest = 'ctest'
+        }
+
+        & $ctest --test-dir $buildDir -C $Config --output-on-failure
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Testes falharam (exit $LASTEXITCODE)."
+        }
     }
 
     $outDir = Join-Path $sourceDir 'bin\Win'

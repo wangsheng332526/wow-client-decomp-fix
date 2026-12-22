@@ -167,11 +167,10 @@ void DBCache<T, TKey, THashKey>::Load() {
     uint8_t localBuffer[0x4000];
     uint8_t* buffer = localBuffer;
     uint32_t bufferSize = sizeof(localBuffer);
-    uint32_t bytesRead;
+    // HARDENING (#74): inicializar bytesRead
+    uint32_t bytesRead = 0;
 
-    OsReadFile(file, buffer, 6 * sizeof(uint32_t), &bytesRead);
-
-    if (bytesRead != 6 * sizeof(uint32_t)) {
+    if (!OsReadFile(file, buffer, 6 * sizeof(uint32_t), &bytesRead) || bytesRead != 6 * sizeof(uint32_t)) {
         OsCloseFile(file);
         return;
     }
@@ -245,7 +244,12 @@ void DBCache<T, TKey, THashKey>::Load() {
                 }
 
                 bufferSize = size;
+                // HARDENING (#72): checar alocacao
                 buffer = static_cast<uint8_t*>(SMemAlloc(size, __FILE__, __LINE__, 0));
+                if (!buffer) {
+                    corrupt = true;
+                    break;
+                }
             }
 
             OsReadFile(file, buffer, size, &bytesRead);
@@ -264,6 +268,11 @@ void DBCache<T, TKey, THashKey>::Load() {
             }
 
             hash->m_record.Unpack(&data);
+            // HARDENING (#72): validar que leitura nao excedeu o buffer
+            if (data.m_read > data.m_size) {
+                corrupt = true;
+                break;
+            }
             hash->m_loaded = true;
             hash->m_id = key;
             this->ItemAdded(&hash->m_record);
@@ -516,6 +525,12 @@ void DBCache<T, TKey, THashKey>::AddItems(CDataStore* msg, bool single) {
 
     do {
         bool denied = false;
+
+        // HARDENING (#73): verificar espaco restante antes de ler id
+        if ((msg->m_size - msg->m_read) < static_cast<int32_t>(sizeof(uint32_t))) {
+            return;
+        }
+
         uint32_t id;
         msg->Get(id);
 

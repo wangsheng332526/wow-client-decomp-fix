@@ -13024,6 +13024,12 @@ void CGUnit_C::OnMonsterMove(CDataStore* msg, NETMESSAGE msgId, uint64_t transpo
         msg->Get(waypoints);
     }
 
+    // HARDENING: 'waypoints' vem do pacote do servidor; limita a pilha e evita
+    // overflow de 'waypoints + 4'. Um MoveSpline legitimo fica muito abaixo disto.
+    if (waypoints > 1024) {
+        return;
+    }
+
     C3Vector* points = static_cast<C3Vector*>(alloca(sizeof(C3Vector) * (waypoints + 4)));
     C3Vector direction = { 0.0f, 0.0f, 0.0f };
     C3Vector end = { 0.0f, 0.0f, 0.0f };

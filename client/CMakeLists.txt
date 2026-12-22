@@ -97,6 +97,13 @@ if (MSVC AND ENABLE_ASAN)
     add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
 endif ()
 
+# Politica de warnings para o codigo proprio. ThirdParty foi adicionado acima e
+# nao herda estas opcoes. /WX fica desligado: a base decompilada ainda tem avisos
+# conhecidos (enums unsigned, conversoes) que serao tratados em lotes.
+if (MSVC)
+    add_compile_options(/W4)
+endif ()
+
 add_subdirectory(Engine/Source/BLPFile)
 add_subdirectory(Engine/Source/Base)
 add_subdirectory(Engine/Source/BlizzardCore)
@@ -160,6 +167,11 @@ foreach (target Wow WowClient MapViewer M2Viewer GxTest MpqTest BlpTest DbcTest 
 endforeach ()
 
 # Testes de unidade (obrigatórios para coverage de 98%+)
+# Cobertura exige testes; define antes do add_subdirectory para nao ser tarde.
+if (CMAKE_BUILD_TYPE STREQUAL "Coverage" OR CMAKE_COVERAGE)
+    set(ENABLE_TESTS ON)
+endif()
+
 if (ENABLE_TESTS)
     # enable_testing no diretorio raiz: sem isto o CTestTestfile fica so em
     # Tests/ e `ctest` na raiz da build nao encontra teste nenhum.
@@ -167,7 +179,4 @@ if (ENABLE_TESTS)
     add_subdirectory(Tests)
 endif ()
 
-# Força habilitação dos testes quando Cobertura é requerida
-if (CMAKE_BUILD_TYPE STREQUAL "Coverage" OR CMAKE_COVERAGE)
-    set(ENABLE_TESTS ON CACHE BOOL "Enable unit tests" FORCE)
-endif()
+

@@ -56,33 +56,64 @@ void CMapObjGroup::FixColorVertexAlpha() {
 // VERIFY: cd3ffadf manual
 // OFFSET: 0x007D7470
 void CMapObj::Load() {
+
+    // HARDENING: valida o cabecalho antes de ler o primeiro chunk.
+    if (this->m_wmoFileSize < 12 + sizeof(SIffChunk)) {
+        return;
+    }
+
+    uint8_t* end = static_cast<uint8_t*>(this->m_pWmoData) + this->m_wmoFileSize;
+
+    // HARDENING: os tamanhos dos chunks vem do arquivo; avanca so dentro do buffer.
+    auto advance = [&end](SIffChunk*& c) -> bool {
+        uint8_t* next = reinterpret_cast<uint8_t*>(&c->m_data) + c->m_size;
+
+        if (next < reinterpret_cast<uint8_t*>(c) || next > end || end - next < static_cast<ptrdiff_t>(sizeof(SIffChunk))) {
+            return false;
+        }
+
+        c = reinterpret_cast<SIffChunk*>(next);
+        return true;
+    };
     SIffChunk* chunk = reinterpret_cast<SIffChunk*>(static_cast<uint8_t*>(this->m_pWmoData) + 12);
     this->m_header = reinterpret_cast<SMOHeader*>(&chunk->m_data);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_textureNameList = reinterpret_cast<char*>(&chunk->m_data);
     this->m_texturesSize = chunk->m_size;
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_materialList = reinterpret_cast<SMOMaterial*>(&chunk->m_data);
     this->m_materialsCount = chunk->m_size / sizeof(SMOMaterial);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_groupNameList = reinterpret_cast<char*>(&chunk->m_data);
     this->m_groupNameSize = chunk->m_size;
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_groupInfo = reinterpret_cast<SMOGroupInfo*>(&chunk->m_data);
     this->m_groupInfoCount = chunk->m_size / sizeof(SMOGroupInfo);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_skybox = reinterpret_cast<char*>(&chunk->m_data);
 
     if (!this->m_skybox[0]) {
         this->m_skybox = nullptr;
     }
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
 
     if (!this->m_skybox) {
         for (uint32_t i = 0; i < static_cast<uint32_t>(this->m_groupInfoCount); i++) {
@@ -93,11 +124,15 @@ void CMapObj::Load() {
     this->m_portalVertexList = reinterpret_cast<C3Vector*>(&chunk->m_data);
     this->m_planeVertCount = chunk->m_size / sizeof(C3Vector);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_portalList = reinterpret_cast<SMOPortal*>(&chunk->m_data);
     this->m_portalsCount = chunk->m_size / sizeof(SMOPortal);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
 
     for (int32_t i = 0; i < this->m_portalsCount; i++) {
         if (std::isnan(static_cast<double>(this->m_portalList[i].m_plane.d))) {
@@ -111,36 +146,51 @@ void CMapObj::Load() {
     this->m_portalRefList = reinterpret_cast<SMOPortalRef*>(&chunk->m_data);
     this->m_portalRefCount = chunk->m_size / sizeof(SMOPortalRef);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_visBlockVertList = reinterpret_cast<C3Vector*>(&chunk->m_data);
     this->m_visBlockVertCount = chunk->m_size / sizeof(C3Vector);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_visBlockList = reinterpret_cast<SMOVisibleBlock*>(&chunk->m_data);
     this->m_visBlockCount = chunk->m_size / sizeof(SMOVisibleBlock);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_lightList = reinterpret_cast<SMOLight*>(&chunk->m_data);
     this->m_ligtsCount = chunk->m_size / sizeof(SMOLight);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_doodadSetList = reinterpret_cast<SMODoodadSet*>(&chunk->m_data);
     this->m_doodadSetCount = chunk->m_size / sizeof(SMODoodadSet);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_doodadNameList = reinterpret_cast<char*>(&chunk->m_data);
     this->m_doodadNameSize = chunk->m_size;
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_doodadDefList = reinterpret_cast<SMODoodadDef*>(&chunk->m_data);
     this->m_doodadDefCount = chunk->m_size / sizeof(SMODoodadDef);
 
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
     this->m_fogList = reinterpret_cast<SMOFog*>(&chunk->m_data);
     this->m_fogsCount = chunk->m_size / sizeof(SMOFog);
 
-    uint8_t* end = static_cast<uint8_t*>(this->m_pWmoData) + this->m_wmoFileSize;
-    chunk = reinterpret_cast<SIffChunk*>(reinterpret_cast<uint8_t*>(&chunk->m_data) + chunk->m_size);
+    if (!advance(chunk)) {
+        return;
+    }
 
     if (reinterpret_cast<uint8_t*>(chunk) < end && chunk->m_token == 0x4D435650) {
         this->m_convexVolumePlanes = reinterpret_cast<C4Plane*>(&chunk->m_data);
@@ -151,6 +201,11 @@ void CMapObj::Load() {
 // VERIFY: 4e3ee2fd auto
 // OFFSET: 0x007D7710
 void CMapObj::CreateMaterial(uint8_t texture) {
+    // HARDENING: 'texture' vem do chunk MOBA e pode ultrapassar o numero de materiais do MOMT.
+    if (static_cast<int32_t>(texture) >= this->m_materialsCount) {
+        return;
+    }
+
     SMOMaterial& material = this->m_materialList[texture];
 
     if (material.Textures()[0]) {
@@ -210,6 +265,20 @@ CMapObjGroup* CMapObj::AttenTransVerts(CMapObjGroup* group) {
     }
 
     uint32_t vertexEnd = group->m_batchList[group->m_transparencyBatchesCount - 1].m_vertexEnd;
+    uint32_t vertexLimit = static_cast<uint32_t>(group->m_vertexListCount);
+
+    // HARDENING: vertexEnd vem do batch (arquivo); limita aos arrays de vertice e cor.
+    if (static_cast<uint32_t>(group->m_colorVertexListSize) < vertexLimit) {
+        vertexLimit = static_cast<uint32_t>(group->m_colorVertexListSize);
+    }
+
+    if (vertexEnd >= vertexLimit) {
+        if (!vertexLimit) {
+            return group;
+        }
+
+        vertexEnd = vertexLimit - 1;
+    }
 
     for (uint32_t i = 0; i <= vertexEnd; i++) {
         C3Vector& vert = group->m_vertexList[i];
@@ -446,12 +515,19 @@ bool CMapObj::Read(char* fileName) {
     if (CMap::SafeOpen(fileName, &file)) {
         SStrCopy(this->m_wmoName, fileName, STORM_MAX_STR);
     } else {
-        CMap::SafeOpen("world\\wmo\\Dungeon\\test\\missingwmo.wmo", &file);
+        // HARDENING (#80): checar retorno de SafeOpen e alocacao
+        if (!CMap::SafeOpen("world\\wmo\\Dungeon\\test\\missingwmo.wmo", &file)) {
+            return false;
+        }
         SStrCopy(this->m_wmoName, "world\\wmo\\Dungeon\\test\\missingwmo.wmo", STORM_MAX_STR);
     }
 
     this->m_wmoFileSize = SFileGetFileSize(file, nullptr);
     this->m_pWmoData = SMemAlloc(this->m_wmoFileSize, __FILE__, __LINE__, 0);
+    // HARDENING (#80): checar alocacao
+    if (!this->m_pWmoData) {
+        return false;
+    }
 
     this->m_asyncObject = AsyncFileReadAllocObject();
     this->m_asyncObject->m_file = file;
@@ -567,6 +643,11 @@ void CMapObjGroup::Create() {
     for (uint32_t i = 0; i < batchCount; i++) {
         SMOBatch& batch = this->m_batchList[i];
 
+        // HARDENING: m_texture vem do batch (arquivo); nao indexar fora dos materiais.
+        if (static_cast<int32_t>(batch.m_texture) >= mapObj->m_materialsCount) {
+            continue;
+        }
+
         if (mapObj->m_materialList[batch.m_texture].m_blendMode) {
             this->m_unkLoadedFlag &= ~0x4;
             break;
@@ -624,10 +705,17 @@ void CMapObj::ReadGroup(uint32_t index, bool preLoad) {
     snprintf(fileName + SStrLen(fileName), sizeof(fileName) - SStrLen(fileName), "%s", ".wmo");
 
     SFileImpl* file = nullptr;
-    CMap::SafeOpen(fileName, &file);
+    // HARDENING (#80): checar retorno de SafeOpen e alocacao
+    if (!CMap::SafeOpen(fileName, &file)) {
+        return;
+    }
 
     group->m_fileSize = SFileGetFileSize(file, nullptr);
     group->m_filePtr = SMemAlloc(group->m_fileSize, __FILE__, __LINE__, 0);
+    // HARDENING (#80): checar alocacao
+    if (!group->m_filePtr) {
+        return;
+    }
     group->m_parent = this;
 
     if (preLoad) {
