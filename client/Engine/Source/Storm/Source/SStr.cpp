@@ -578,25 +578,24 @@ size_t STORMAPI SStrPack(char* dest, const char* source, size_t destsize) {
     }
 
     char* curr = dest;
+    char* limit = dest + destsize - 1;
 
-    while (*curr) {
+    // HARDENING (#46): nao varre alem do buffer destino.
+    while (*curr && curr < limit) {
         curr++;
     }
 
-    if (destsize == STORM_MAX_STR) {
-        while (*source) {
-            *curr++ = *source++;
-        }
-    } else {
-        char* end = dest + destsize - 1;
+    if (curr >= limit) {
+        *limit = 0;
+        return static_cast<size_t>(limit - dest);
+    }
 
-        while (*source && curr < end) {
-            *curr++ = *source++;
-        }
+    while (*source && curr < limit) {
+        *curr++ = *source++;
     }
 
     *curr = 0;
-    return curr - dest;
+    return static_cast<size_t>(curr - dest);
 }
 
 // VERIFY: 98987d37 manual

@@ -1167,6 +1167,10 @@ HUFFNODE* CHuffman::AllocNode(uint32_t linktype) {
     HUFFNODE* node = this->m_nodefreelist.Head();
 
     if (!node) {
+        // HARDENING (#47): limite do buffer interno (515 nos).
+        if (this->m_nodesused >= 515) {
+            return this->m_symbol[256] ? this->m_symbol[256] : &this->m_nodebuffer[0];
+        }
         node = &this->m_nodebuffer[this->m_nodesused++];
     }
 

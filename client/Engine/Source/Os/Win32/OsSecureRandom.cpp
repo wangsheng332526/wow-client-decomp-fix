@@ -32,7 +32,8 @@ void IOsSecureRandom(uint8_t* buffer, uint32_t size) {
 
     HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll");
 
-    OsSecureRandomEntropy entropy;
+    // HARDENING (#54): zera a struct (evita bytes indeterminados).
+    OsSecureRandomEntropy entropy = {};
     entropy.m_tickCount = GetTickCount();
     QueryPerformanceCounter(&entropy.m_performanceCount);
     GetSystemTimeAsFileTime(&entropy.m_systemTime);
@@ -64,7 +65,6 @@ void IOsSecureRandom(uint8_t* buffer, uint32_t size) {
     uint8_t digest[20];
 
     SHA1_Init(&context);
-    SHA1_Update(&context, buffer, size);
     SHA1_Update(&context, reinterpret_cast<const uint8_t*>(&entropy), sizeof(entropy));
     SHA1_Final(digest, &context);
 

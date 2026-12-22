@@ -80,6 +80,12 @@ void* STORMAPI SMemReAlloc(void* ptr, size_t bytes, const char* filename, int32_
         return SMemAlloc(bytes, filename, linenumber, flags);
     }
 
+    // HARDENING (#48): realloc(ptr,0) pode liberar ptr e retornar NULL.
+    if (bytes == 0) {
+        SMemFree(ptr, filename, linenumber, 0);
+        return nullptr;
+    }
+
     size_t oldsize = _msize(ptr);
 
     if (flags & SMEM_FLAG_NOREALLOC) {
@@ -90,10 +96,7 @@ void* STORMAPI SMemReAlloc(void* ptr, size_t bytes, const char* filename, int32_
     void* newptr = realloc(ptr, size);
 
     if (!newptr) {
-        if (size) {
-            FatalError(bytes, filename, linenumber);
-        }
-
+        FatalError(bytes, filename, linenumber);
         return nullptr;
     }
 

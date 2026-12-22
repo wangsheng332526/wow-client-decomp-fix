@@ -45,7 +45,8 @@ static uint32_t OsPathGetRootChars(const char* path) {
 
     for (int32_t i = 0; i < 2; i++) {
         if (current) {
-            current = SStrChr(current, '\\') + 1;
+            const char* sep = SStrChr(current, '\\');
+            current = sep ? sep + 1 : nullptr;
         }
     }
 
