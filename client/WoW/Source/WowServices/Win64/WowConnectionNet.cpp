@@ -45,9 +45,14 @@ void WowConnectionNet::PlatformRun() {
 
         this->m_connectionsLock.Enter();
 
-        connections[0] = nullptr;
-        handles[0] = this->m_event;
-        DWORD count = 1;
+        DWORD count = 0;
+
+        // HARDENING (#78): verificar m_event valido
+        if (this->m_event) {
+            connections[count] = nullptr;
+            handles[count] = this->m_event;
+            count = 1;
+        }
 
         for (WowConnection* connection = this->m_connections.Head(); connection; connection = this->m_connections.Next(connection)) {
             if (connection->m_serviceCount) {
@@ -141,8 +146,11 @@ void WowConnectionNet::PlatformRun() {
 void WowConnectionNet::PlatformInit(bool useEngine) {
     WSADATA data;
 
+    // HARDENING (#78): inicializar m_event somente se WSAStartup OK
     if (!WSAStartup(MAKEWORD(2, 2), &data) && data.wVersion == MAKEWORD(2, 2)) {
         this->m_event = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    } else {
+        this->m_event = nullptr;
     }
 }
 
@@ -156,7 +164,10 @@ void WowConnectionNet::PlatformDestruct(WowConnection* connection) {
 
 // OFFSET: 0x00469770
 void WowConnectionNet::PlatformWorkerReady() {
-    SetEvent(this->m_event);
+    // HARDENING (#78): verificar m_event valido
+    if (this->m_event) {
+        SetEvent(this->m_event);
+    }
 }
 
 // OFFSET: 0x00469780
@@ -173,7 +184,10 @@ void WowConnectionNet::PlatformAdd(WowConnection* connection) {
 
 // OFFSET: 0x004697D0
 void WowConnectionNet::PlatformRemove(WowConnection* connection) {
-    SetEvent(this->m_event);
+    // HARDENING (#78): verificar m_event valido
+    if (this->m_event) {
+        SetEvent(this->m_event);
+    }
 }
 
 // OFFSET: 0x005EEB70
