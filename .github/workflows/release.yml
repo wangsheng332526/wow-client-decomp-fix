@@ -88,8 +88,11 @@ jobs:
 
       - name: Package
         shell: pwsh
+        env:
+          # Via env para nao interpolar input do usuario dentro do script (injecao).
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $tag = "${{ inputs.tag || github.ref_name }}"
+          $tag = $env:TAG
           New-Item -ItemType Directory -Force dist | Out-Null
           $zip = "dist/wow-client-$tag-win64.zip"
           $files = @('client/bin/Win/WowClient64.exe')
@@ -101,14 +104,15 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $tag = "${{ inputs.tag || github.ref_name }}"
+          $tag = $env:TAG
           $notes = @"
           Cliente WoW 3.3.5a (x64) - release $tag.
 
           Requer a pasta ``Data`` de um cliente 3.3.5a original ao lado do executavel
           e ``Data/<locale>/realmlist.wtf`` apontando para o servidor.
-          
+
           ## Mudanças
           - Testes de unidade com cobertura expandida
           - Análise de segurança concluída

@@ -97,6 +97,13 @@ if (MSVC AND ENABLE_ASAN)
     add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
 endif ()
 
+# Politica de warnings para o codigo proprio. ThirdParty foi adicionado acima e
+# nao herda estas opcoes. /WX fica desligado: a base decompilada ainda tem avisos
+# conhecidos (enums unsigned, conversoes) que serao tratados em lotes.
+if (MSVC)
+    add_compile_options(/W4)
+endif ()
+
 add_subdirectory(Engine/Source/BLPFile)
 add_subdirectory(Engine/Source/Base)
 add_subdirectory(Engine/Source/BlizzardCore)
