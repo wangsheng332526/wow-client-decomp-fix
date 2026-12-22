@@ -53,8 +53,6 @@ void* STORMAPI SMemAlloc(size_t bytes, const char* filename, int32_t linenumber,
         return nullptr;
     }
 
-    _msize(ptr);
-
     return ptr;
 }
 
@@ -62,7 +60,6 @@ void* STORMAPI SMemAlloc(size_t bytes, const char* filename, int32_t linenumber,
 // OFFSET: 0x0076E5A0
 int32_t STORMAPI SMemFree(void* ptr, const char* filename, int32_t linenumber, uint32_t flags) {
     if (ptr) {
-        _msize(ptr);
         free(ptr);
     }
 
