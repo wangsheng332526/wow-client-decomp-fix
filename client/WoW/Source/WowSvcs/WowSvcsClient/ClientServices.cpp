@@ -1054,6 +1054,10 @@ bool ClientServices::GetCdKeys(Grunt::CdKey& cdKey) {
     }
 
     Grunt::CdKey::Info* info = cdKey.m_keys.New();
+    if (!info) {
+        return false;
+    }
+
     cdKey.m_count = 1;
     memcpy(info, &s_cdKey, sizeof(*info));
 
