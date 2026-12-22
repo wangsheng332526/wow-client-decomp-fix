@@ -87,9 +87,14 @@ bool IOWin32FileUnit::Seek(int64_t offset) {
     if (this->m_position != offset) {
         LONG high = static_cast<LONG>(offset >> 32);
 
-        if (SetFilePointer(this->m_handle, static_cast<LONG>(offset), &high, FILE_BEGIN) == INVALID_SET_FILE_POINTER) {
-            this->m_position = -1;
-            return false;
+        LONG result = SetFilePointer(this->m_handle, static_cast<LONG>(offset), &high, FILE_BEGIN);
+        if (result == INVALID_SET_FILE_POINTER) {
+            // HARDENING (#65): diferenciar posicao valida de erro real
+            if (GetLastError() != NO_ERROR) {
+                this->m_position = -1;
+                return false;
+            }
+            // INVALID_SET_FILE_POINTER tambem e posicao valida quando GetLastError == NO_ERROR
         }
 
         this->m_position = offset;
