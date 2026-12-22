@@ -7,6 +7,7 @@ class CRealmConfig {
     public:
     static void Initialize();
     static void Shutdown();
+    static void InstallOptionsUI();
     
     static void OpenRealmConfigWindow();
     static void CloseRealmConfigWindow();
@@ -19,10 +20,10 @@ class CRealmConfig {
     static const char* GetBattleNetServer();
     static const char* GetPortal();
     
-    static void PingRealmServer();
+    static void PingRealmServer(const char* address = nullptr);
     static int32_t GetRealmPing();
     
-    static void SaveConfiguration();
+    static int32_t SaveConfiguration(const char* address = nullptr);
     static void LoadConfiguration();
     
     static int32_t IsConfigWindowOpen();

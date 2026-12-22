@@ -58,7 +58,8 @@ static int32_t Script_RealmConfigSetPortal(lua_State* L) {
 }
 
 static int32_t Script_RealmConfigPingRealmServer(lua_State* L) {
-    CRealmConfig::PingRealmServer();
+    const char* address = StringValue(L, 1, nullptr);
+    CRealmConfig::PingRealmServer(address);
     return 0;
 }
 
@@ -68,8 +69,9 @@ static int32_t Script_RealmConfigGetRealmPing(lua_State* L) {
 }
 
 static int32_t Script_RealmConfigSave(lua_State* L) {
-    CRealmConfig::SaveConfiguration();
-    return 0;
+    const char* address = StringValue(L, 1, nullptr);
+    lua_pushnumber(L, CRealmConfig::SaveConfiguration(address) ? 1 : 0);
+    return 1;
 }
 
 static int32_t Script_RealmConfigIsWindowOpen(lua_State* L) {
