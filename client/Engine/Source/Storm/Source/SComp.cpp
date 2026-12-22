@@ -15,8 +15,9 @@ class CBitInput {
     /* 0000 */ const uint32_t* m_currsource;
     /* 0004 */ uint32_t m_rack;
     /* 0008 */ uint32_t m_rackbits;
+    /* 000C */ const uint8_t* m_endsource;
 
-    CBitInput(const void* source);
+    CBitInput(const void* source, uint32_t size);
     uint32_t InputBit();
     uint32_t InputBits(uint32_t count, uint32_t mask);
     uint32_t PeekBits(uint32_t count, uint32_t mask);
@@ -329,10 +330,17 @@ static const _DECOMPRESSALGORITHM s_decompressalgorithm[6] = {
 namespace {
 
 // INLINED
-CBitInput::CBitInput(const void* source) {
+CBitInput::CBitInput(const void* source, uint32_t size) {
     this->m_currsource = static_cast<const uint32_t*>(source);
-    this->m_rack = *this->m_currsource;
-    this->m_currsource++;
+    this->m_endsource = static_cast<const uint8_t*>(source) + size;
+    this->m_rack = 0;
+
+    // HARDENING: nao ler 4 bytes se o stream for menor que o rack inicial.
+    if (size >= sizeof(uint32_t)) {
+        this->m_rack = *this->m_currsource;
+        this->m_currsource++;
+    }
+
     this->m_rackbits = 32;
 }
 
@@ -342,7 +350,13 @@ uint32_t CBitInput::InputBit() {
     this->m_rack >>= 1;
 
     if (!--this->m_rackbits) {
-        this->m_rack = *this->m_currsource++;
+        // HARDENING: so avanca dentro do stream comprimido.
+        this->m_rack = 0;
+
+        if (reinterpret_cast<const uint8_t*>(this->m_currsource) + sizeof(uint32_t) <= this->m_endsource) {
+            this->m_rack = *this->m_currsource++;
+        }
+
         this->m_rackbits = 32;
     }
 
@@ -360,11 +374,20 @@ uint32_t CBitInput::InputBits(uint32_t count, uint32_t mask) {
 // INLINED
 uint32_t CBitInput::PeekBits(uint32_t count, uint32_t mask) {
     if (this->m_rackbits <= count) {
-        uint16_t bits16;
-        memcpy(&bits16, this->m_currsource, sizeof(bits16));
-        this->m_rack |= bits16 << this->m_rackbits;
-        this->m_rackbits += 16;
-        this->m_currsource = reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(this->m_currsource) + 2);
+        const uint8_t* curr = reinterpret_cast<const uint8_t*>(this->m_currsource);
+        uint16_t bits16 = 0;
+
+        // HARDENING: nao ler alem do stream comprimido.
+        if (curr + sizeof(bits16) <= this->m_endsource) {
+            memcpy(&bits16, curr, sizeof(bits16));
+            this->m_currsource = reinterpret_cast<const uint32_t*>(curr + 2);
+        }
+
+        if (this->m_rackbits < 32) {
+            this->m_rack |= static_cast<uint32_t>(bits16) << this->m_rackbits;
+        }
+
+        this->m_rackbits = (this->m_rackbits + 16 > 32) ? 32 : (this->m_rackbits + 16);
     }
 
     return mask & this->m_rack;
@@ -587,6 +610,12 @@ uint32_t ImaAdpcmDecompress(int16_t* dest, uint32_t destsize, const uint8_t* sou
     int32_t index[2] = { 44, 44 };
     int32_t last[2];
     const uint8_t* curr = source + 2;
+
+    // HARDENING: canais fora de {1,2} indexavam index[]/last[] fora do array;
+    // e o cabecalho/amostras iniciais eram lidos sem validar o tamanho da origem.
+    if (channels < 1 || channels > 2 || sourcesize < 2 + 2 * channels) {
+        return 0;
+    }
 
     for (uint32_t i = 0; i < channels; i++) {
         int16_t sample = *reinterpret_cast<const int16_t*>(curr);
@@ -1447,7 +1476,8 @@ CHuffmanDecoder::CHuffmanDecoder() {
 // VERIFY: b2762984 manual
 // OFFSET: 0x00779250
 int32_t HuffmanDecompress(void* dest, uint32_t* destsize, const void* source, uint32_t sourcesize) {
-    CBitInput input(source);
+    // HARDENING: passa o tamanho para o CBitInput nao ler alem do stream.
+    CBitInput input(source, sourcesize);
     CHuffmanDecoder decoder;
     *destsize = decoder.Decompress(dest, *destsize, &input);
 

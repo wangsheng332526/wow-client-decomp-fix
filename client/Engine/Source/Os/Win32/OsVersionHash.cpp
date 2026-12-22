@@ -314,7 +314,7 @@ OsVersionHash::OsVersionHash() : m_entries(nullptr) {
 
 // VERIFY: b1cecf66 manual
 // OFFSET: 0x00871C20
-static int32_t AddImportEntries(OsVersionHash& hash, const uint8_t* image, const IMAGE_IMPORT_DESCRIPTOR* imports, uint32_t importAddress, uint32_t importSize, int32_t unrelocate, bool is32Bit) {
+static int32_t AddImportEntries(OsVersionHash& hash, const uint8_t* image, const IMAGE_IMPORT_DESCRIPTOR* imports, uint32_t importAddress, uint32_t importSize, uint32_t imageSize, int32_t unrelocate, bool is32Bit) {
     if (!imports) {
         return 1;
     }
@@ -326,7 +326,7 @@ static int32_t AddImportEntries(OsVersionHash& hash, const uint8_t* image, const
     const IMAGE_IMPORT_DESCRIPTOR* descriptor = imports;
 
     do {
-        if (!descriptor->Name || !descriptor->FirstThunk) {
+        if (!descriptor->Name || !descriptor->FirstThunk || descriptor->FirstThunk >= imageSize) {
             break;
         }
 
@@ -336,7 +336,8 @@ static int32_t AddImportEntries(OsVersionHash& hash, const uint8_t* image, const
             const uint32_t* first = reinterpret_cast<const uint32_t*>(image + descriptor->FirstThunk);
             const uint32_t* thunk = first;
 
-            while (*thunk) {
+            // HARDENING: limita a varredura ao fim da imagem (PE malformado).
+            while (reinterpret_cast<const uint8_t*>(thunk) + sizeof(uint32_t) <= image + imageSize && *thunk) {
                 thunk++;
             }
 
@@ -345,7 +346,8 @@ static int32_t AddImportEntries(OsVersionHash& hash, const uint8_t* image, const
             const uint64_t* first = reinterpret_cast<const uint64_t*>(image + descriptor->FirstThunk);
             const uint64_t* thunk = first;
 
-            while (*thunk) {
+            // HARDENING: limita a varredura ao fim da imagem (PE malformado).
+            while (reinterpret_cast<const uint8_t*>(thunk) + sizeof(uint64_t) <= image + imageSize && *thunk) {
                 thunk++;
             }
 
@@ -396,6 +398,7 @@ static int32_t ComputeChecksum(IOsVersionHashCallback& callback, const uint8_t* 
     uint32_t sectionAlignment;
     uint32_t fileAlignment;
     uint32_t sizeOfHeaders;
+    uint32_t sizeOfImage;
     const IMAGE_DATA_DIRECTORY* importDirectory;
     const IMAGE_DATA_DIRECTORY* relocationDirectory;
     bool is32Bit;
@@ -410,6 +413,7 @@ static int32_t ComputeChecksum(IOsVersionHashCallback& callback, const uint8_t* 
         sectionAlignment = optionalHeader.SectionAlignment;
         imageBase = optionalHeader.ImageBase;
         sizeOfHeaders = optionalHeader.SizeOfHeaders;
+        sizeOfImage = optionalHeader.SizeOfImage;
         importDirectory = &optionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
         relocationDirectory = &optionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC];
         is32Bit = true;
@@ -423,6 +427,7 @@ static int32_t ComputeChecksum(IOsVersionHashCallback& callback, const uint8_t* 
         sectionAlignment = optionalHeader.SectionAlignment;
         imageBase = optionalHeader.ImageBase;
         sizeOfHeaders = optionalHeader.SizeOfHeaders;
+        sizeOfImage = optionalHeader.SizeOfImage;
         relocationDirectory = &optionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BASERELOC];
         importDirectory = &optionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
         is32Bit = false;
@@ -452,7 +457,7 @@ static int32_t ComputeChecksum(IOsVersionHashCallback& callback, const uint8_t* 
         return 0;
     }
 
-    if (!AddImportEntries(hash, image, imports, importDirectory->VirtualAddress, importDirectory->Size, 1, is32Bit)) {
+    if (!AddImportEntries(hash, image, imports, importDirectory->VirtualAddress, importDirectory->Size, sizeOfImage, 1, is32Bit)) {
         return 0;
     }
 
