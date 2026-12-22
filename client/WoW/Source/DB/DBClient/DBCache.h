@@ -167,11 +167,10 @@ void DBCache<T, TKey, THashKey>::Load() {
     uint8_t localBuffer[0x4000];
     uint8_t* buffer = localBuffer;
     uint32_t bufferSize = sizeof(localBuffer);
-    uint32_t bytesRead;
+    // HARDENING (#74): inicializar bytesRead
+    uint32_t bytesRead = 0;
 
-    OsReadFile(file, buffer, 6 * sizeof(uint32_t), &bytesRead);
-
-    if (bytesRead != 6 * sizeof(uint32_t)) {
+    if (!OsReadFile(file, buffer, 6 * sizeof(uint32_t), &bytesRead) || bytesRead != 6 * sizeof(uint32_t)) {
         OsCloseFile(file);
         return;
     }
