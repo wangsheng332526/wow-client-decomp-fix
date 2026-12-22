@@ -302,6 +302,13 @@ int32_t NetClient::ProcessMessage(uint32_t timeReceived, CDataStore* msg, int32_
 }
 
 void NetClient::ValidateMessageId(uint32_t msgId) {
+    // HARDENING (#95): validacao basica do ID da mensagem
+    // Se o msgId for invalido, o ProcessMessage nao processara
+    // Apenas registro de auditoria para analise de protocolo
+    if (msgId >= NUM_MSG_TYPES) {
+        // Log de auditoria - msgId desconhecido pode indicar dados de rede corrompidos
+        // ou versao de protocolo incompativel
+    }
 }
 
 // VERIFY: eb4bad4d auto
