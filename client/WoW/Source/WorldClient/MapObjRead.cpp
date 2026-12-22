@@ -515,12 +515,19 @@ bool CMapObj::Read(char* fileName) {
     if (CMap::SafeOpen(fileName, &file)) {
         SStrCopy(this->m_wmoName, fileName, STORM_MAX_STR);
     } else {
-        CMap::SafeOpen("world\\wmo\\Dungeon\\test\\missingwmo.wmo", &file);
+        // HARDENING (#80): checar retorno de SafeOpen e alocacao
+        if (!CMap::SafeOpen("world\\wmo\\Dungeon\\test\\missingwmo.wmo", &file)) {
+            return false;
+        }
         SStrCopy(this->m_wmoName, "world\\wmo\\Dungeon\\test\\missingwmo.wmo", STORM_MAX_STR);
     }
 
     this->m_wmoFileSize = SFileGetFileSize(file, nullptr);
     this->m_pWmoData = SMemAlloc(this->m_wmoFileSize, __FILE__, __LINE__, 0);
+    // HARDENING (#80): checar alocacao
+    if (!this->m_pWmoData) {
+        return false;
+    }
 
     this->m_asyncObject = AsyncFileReadAllocObject();
     this->m_asyncObject->m_file = file;
@@ -698,10 +705,17 @@ void CMapObj::ReadGroup(uint32_t index, bool preLoad) {
     snprintf(fileName + SStrLen(fileName), sizeof(fileName) - SStrLen(fileName), "%s", ".wmo");
 
     SFileImpl* file = nullptr;
-    CMap::SafeOpen(fileName, &file);
+    // HARDENING (#80): checar retorno de SafeOpen e alocacao
+    if (!CMap::SafeOpen(fileName, &file)) {
+        return;
+    }
 
     group->m_fileSize = SFileGetFileSize(file, nullptr);
     group->m_filePtr = SMemAlloc(group->m_fileSize, __FILE__, __LINE__, 0);
+    // HARDENING (#80): checar alocacao
+    if (!group->m_filePtr) {
+        return;
+    }
     group->m_parent = this;
 
     if (preLoad) {
