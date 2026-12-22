@@ -215,7 +215,12 @@ bool IOUnbufferedFileUnit::Read(void* buffer, int64_t offset, uint32_t count, ui
             break;
         }
 
-        read = size < chunk ? size : chunk;
+        // HARDENING: usa a quantidade realmente lida; antes 'read' era sobrescrito
+        // pelo tamanho pedido e bytes velhos de m_buffer eram copiados numa leitura curta.
+        if (read > chunk) {
+            read = chunk;
+        }
+
         memcpy(buffer, this->m_buffer, read);
         buffer = static_cast<uint8_t*>(buffer) + read;
         offset += read;

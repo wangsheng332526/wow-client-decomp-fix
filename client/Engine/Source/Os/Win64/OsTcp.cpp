@@ -355,8 +355,11 @@ void OsNet::SLTCPCONN::StartWriteAndLeaveLock(OUTPUT* output) {
 void OsNet::SLTCPCONN::ContinueRead() {
     uint32_t bytes = sizeof(this->m_data) - this->m_bytes;
 
-    if (bytes >= sizeof(this->m_data)) {
-        bytes = sizeof(this->m_data);
+    if (!bytes) {
+        // HARDENING: buffer cheio sem consumo. Antes forcava o tamanho cheio e o recv
+        // escrevia em &m_data[m_bytes] (fim do buffer). Fecha, como no caso de overflow.
+        this->Close();
+        return;
     }
 
     int32_t received = recv(this->m_sock, reinterpret_cast<char*>(&this->m_data[this->m_bytes]), bytes, 0);
