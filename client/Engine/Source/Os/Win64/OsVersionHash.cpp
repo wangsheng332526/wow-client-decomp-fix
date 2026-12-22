@@ -23,12 +23,21 @@ bool OsVersionHash::AddEntry(const OsVersionHashEntry& entry) {
     }
 
     if (this->m_count >= this->m_capacity) {
-        this->m_capacity *= 2;
-        this->m_entries = static_cast<OsVersionHashEntry*>(SMemReAlloc(this->m_entries, this->m_capacity * sizeof(OsVersionHashEntry), __FILE__, __LINE__, 0));
-
-        if (!this->m_entries) {
+        // HARDENING: o realloc direto perdia o bloco antigo se falhasse, e a
+        // multiplicacao podia estourar.
+        if (this->m_capacity > UINT32_MAX / 2 / sizeof(OsVersionHashEntry)) {
             return false;
         }
+
+        uint32_t newCapacity = this->m_capacity * 2;
+        OsVersionHashEntry* newEntries = static_cast<OsVersionHashEntry*>(SMemReAlloc(this->m_entries, newCapacity * sizeof(OsVersionHashEntry), __FILE__, __LINE__, 0));
+
+        if (!newEntries) {
+            return false;
+        }
+
+        this->m_entries = newEntries;
+        this->m_capacity = newCapacity;
     }
 
     this->m_entries[this->m_count] = entry;
@@ -78,6 +87,12 @@ static int32_t AddRelocationEntries(OsVersionHash& hash, const uint8_t* image, u
         const IMAGE_BASE_RELOCATION* relocation = reinterpret_cast<const IMAGE_BASE_RELOCATION*>(block);
         if (!relocation->SizeOfBlock) {
             break;
+        }
+
+        // HARDENING: valida o bloco antes de iterar os fixups.
+        if (relocation->SizeOfBlock < sizeof(IMAGE_BASE_RELOCATION)
+            || reinterpret_cast<const uint8_t*>(relocation) + relocation->SizeOfBlock > end) {
+            return 0;
         }
 
         uint32_t count = (relocation->SizeOfBlock - sizeof(IMAGE_BASE_RELOCATION)) / sizeof(uint16_t);
@@ -283,10 +298,18 @@ static int32_t HashSection(IOsVersionHashCallback& callback, OsVersionHash& hash
             OsVersionHashEntry entry = hash.m_entries[index];
 
             if (!HashEntry(callback, entry, image, imageBase, data, unrelocate, is32Bit)) {
+                SMemFree(zeroes, __FILE__, __LINE__, 0);
                 return 0;
             }
 
             index++;
+
+            // HARDENING: entry.m_size vem do PE; nao avancar alem do bloco alocado.
+            if (entry.m_size > static_cast<uint32_t>(zeroes + padding - data)) {
+                SMemFree(zeroes, __FILE__, __LINE__, 0);
+                return 0;
+            }
+
             data += entry.m_size;
         }
     } while (static_cast<uint32_t>(data - zeroes) < padding);
@@ -553,7 +576,7 @@ OsFileVersionInfo::OsFileVersionInfo(const char* filename) : m_fileVersion(), m_
             VS_FIXEDFILEINFO* info = nullptr;
             UINT length = 0;
 
-            if (VerQueryValueA(m_data.Ptr(), "\\", reinterpret_cast<void**>(&info), &length)) {
+            if (VerQueryValueA(m_data.Ptr(), "\\", reinterpret_cast<void**>(&info), &length) && info && length >= sizeof(VS_FIXEDFILEINFO)) {
                 m_fileVersion[0] = HIWORD(info->dwFileVersionMS);
                 m_fileVersion[1] = LOWORD(info->dwFileVersionMS);
                 m_fileVersion[2] = HIWORD(info->dwFileVersionLS);
