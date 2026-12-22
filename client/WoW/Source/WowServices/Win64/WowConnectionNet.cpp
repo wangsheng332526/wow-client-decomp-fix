@@ -129,10 +129,10 @@ void WowConnectionNet::PlatformRun() {
 
                 if (WowConnection::s_lagTestDelayMin || WowConnection::s_lagTestDelayMax) {
                     flags |= 3;
-                    timeout = 10;
-                } else {
-                    timeout = 500;
                 }
+
+                // HARDENING (#75): resetar timeout a cada iteracao para evitar busy-loop
+                timeout = (flags & 3) ? 10 : 500;
 
                 if (flags) {
                     this->SignalWorker(connection, flags);
