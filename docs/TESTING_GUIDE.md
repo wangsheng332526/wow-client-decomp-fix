@@ -138,7 +138,7 @@ When adding new functionality:
 
 ## Next Steps
 
-1. **CI trigger**: Push to `main` branch triggers CI workflow
+1. **CI trigger**: Push to `develop` branch triggers CI workflow
 2. **SonarQube analysis**: Quality gate evaluates coverage and issues
 3. **Automatic tagging**: If CI passes and >= 98% coverage, version.yml creates tag
 4. **Release**: Release workflow packages and publishes
