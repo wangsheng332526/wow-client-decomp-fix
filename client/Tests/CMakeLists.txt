@@ -26,6 +26,9 @@ add_executable(wow_tests
     Base_tests.cpp
     Movement_tests.cpp
     TestStubs.cpp
+    # Necessario para os testes reais de WowTime sem linkar a WoWCommon inteira
+    # (que arrastaria o cliente todo).
+    ${CMAKE_SOURCE_DIR}/WoW/Common/WowTime.cpp
 )
 
 target_include_directories(wow_tests PRIVATE
