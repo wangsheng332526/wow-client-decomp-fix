@@ -574,6 +574,12 @@ OS_SEND OsNet::TCPCONN::SendSync(const void* data, uint32_t bytes, uint32_t* byt
             writefds.fd_count = 1;
 
             int32_t wait = startTime - OsGetAsyncTimeMs() + remaining;
+
+            // HARDENING (#51): clampar wait em 0 para evitar timeval invalido
+            if (wait < 0) {
+                wait = 0;
+            }
+
             timeval tv;
             tv.tv_sec = wait / 1000;
             tv.tv_usec = 1000 * (wait % 1000);
@@ -584,7 +590,11 @@ OS_SEND OsNet::TCPCONN::SendSync(const void* data, uint32_t bytes, uint32_t* byt
 
             remaining = startTime - OsGetAsyncTimeMs() + wait;
 
-            if (!FD_ISSET(this->m_sock, &writefds) && remaining < 0) {
+            if (remaining < 0) {
+                remaining = 0;
+            }
+
+            if (!FD_ISSET(this->m_sock, &writefds) && remaining <= 0) {
                 this->m_lock.Leave();
                 return OS_SEND_TIMEOUT;
             }
