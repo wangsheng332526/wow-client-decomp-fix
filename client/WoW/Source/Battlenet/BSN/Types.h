@@ -334,7 +334,8 @@ const T& BSN::Choice::Get() const {
         SErrDisplayAppFatalMessage("", "", 0);
     }
 
-    return *reinterpret_cast<const T*>(reinterpret_cast<const uint8_t*>(this) + sizeof(Choice));
+    // Layout do cliente original: T e construido imediatamente apos Choice.
+    return *reinterpret_cast<const T*>(this + 1);
 }
 
 // VERIFY: 31bcc217 manual
@@ -342,9 +343,8 @@ const T& BSN::Choice::Get() const {
 template <int32_t TAG, class T>
 T* BSN::Choice::Set() {
     this->m_tag = TAG;
-    // Aritmetica em bytes: this + 1 seria aritmetica de array sobre Choice antes
-    // do upcast para T (UB pela regra do CodeQL); o layout permanece o mesmo.
-    return new (reinterpret_cast<uint8_t*>(this) + sizeof(Choice)) T();
+    // Layout do cliente original: T e construido imediatamente apos Choice.
+    return new (this + 1) T();
 }
 
 #endif
