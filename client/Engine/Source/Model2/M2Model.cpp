@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <random>
 #include <xmmintrin.h>
 #if defined(_MSC_VER)
 #include <malloc.h>
@@ -1589,7 +1590,10 @@ void CM2Model::SetupBoneSequence(uint16_t sequenceIndex, M2SequenceFallback fall
         maxRepeat = minRepeat;
     }
 
-    int64_t random = rand();
+    // Facilidades de <random> em vez de rand() (Sonar S5020/S2245).
+    static std::mt19937 randomGenerator(1);
+    std::uniform_int_distribution<int32_t> randomDistribution(0, 0x7FFF);
+    int64_t random = randomDistribution(randomGenerator);
     uint32_t repeats = static_cast<uint32_t>(minRepeat + (maxRepeat - minRepeat) * random / 0x8000);
     repeats += repeats == 0;
     uint32_t duration = repeats * sequence->m_duration;
