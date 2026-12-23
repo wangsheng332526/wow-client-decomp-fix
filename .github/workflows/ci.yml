@@ -57,7 +57,7 @@ jobs:
     name: SonarQube Analysis
     needs: build
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
     env:
@@ -182,6 +182,7 @@ jobs:
             "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}" `
             "-Dsonar.cfamily.build-swrap.outputs=false" `
             "-Dsonar.cfamily.cache.enabled=false" `
+            "-Dsonar.cfamily.threads=$env:NUMBER_OF_PROCESSORS" `
             "-Dsonar.coverageReportPaths=sonar-coverage.xml"
           if ($LASTEXITCODE -ne 0) {
             throw "SonarQube scan falhou (exit $LASTEXITCODE). Se a mensagem citar Automatic Analysis, desative-o no SonarQube Cloud."
