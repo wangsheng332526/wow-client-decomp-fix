@@ -2457,7 +2457,7 @@ static int32_t Script_GetXPExhaustion(lua_State* L) {
     }
 
     uint32_t experience = player->m_obj->m_guid == ClntObjMgrGetActivePlayer() ? player->m_player->m_playerRestStateExperience : 0;
-    lua_pushnumber(L, experience * rested->m_factor);
+    lua_pushnumber(L, static_cast<lua_Number>(experience) * rested->m_factor);
     return 1;
 }
 

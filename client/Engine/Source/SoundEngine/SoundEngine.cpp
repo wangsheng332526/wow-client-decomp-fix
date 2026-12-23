@@ -517,7 +517,7 @@ FMOD_RESULT F_CALLBACK SEChatSound::DSPReadCallback(FMOD_DSP_STATE* dspState, fl
         return FMOD_OK;
     }
 
-    memset(outBuffer, 0, length * outChannels * sizeof(float));
+    memset(outBuffer, 0, static_cast<size_t>(length) * outChannels * sizeof(float));
     sound->m_position += length;
 
     return FMOD_OK;
@@ -1212,7 +1212,7 @@ static FMOD_RESULT F_CALLBACK MonitorDSPCallback(FMOD_DSP_STATE* dspState, float
     // HARDENING: outBuffer tem length * outChannels floats; copiava so 'length'
     // (deixando o resto nao inicializado) e podia ler alem de inBuffer.
     unsigned int channels = inChannels < outChannels ? static_cast<unsigned int>(inChannels) : static_cast<unsigned int>(outChannels);
-    memcpy(outBuffer, inBuffer, length * channels * sizeof(float));
+    memcpy(outBuffer, inBuffer, static_cast<size_t>(length) * channels * sizeof(float));
 
     if (s_userMonitorDSPCallback) {
         s_userMonitorDSPCallback(inBuffer, length);
@@ -1311,7 +1311,7 @@ void SE2::CaptureWork() {
             uint32_t len1;
             uint32_t len2;
 
-            result = s_captureSound->lock(s_captureLastPosition * s_captureChannels * sizeof(int16_t), samples * s_captureChannels * sizeof(int16_t), &ptr1, &ptr2, &len1, &len2);
+            result = s_captureSound->lock(static_cast<size_t>(s_captureLastPosition) * s_captureChannels * sizeof(int16_t), static_cast<size_t>(samples) * s_captureChannels * sizeof(int16_t), &ptr1, &ptr2, &len1, &len2);
 
             if (ptr1 && len1) {
                 s_captureCallbacks->ProcessData(static_cast<int16_t*>(ptr1), len1 / sizeof(int16_t));
