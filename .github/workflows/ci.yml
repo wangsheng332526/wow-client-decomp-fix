@@ -166,24 +166,46 @@ jobs:
           path: coverage.xml
           if-no-files-found: error
 
+      - name: Cache Sonar CFamily
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .sonar/cache
+          key: sonar-cfamily-${{ github.ref_name }}-${{ hashFiles('client/Engine/**', 'client/WoW/**') }}
+          restore-keys: |
+            sonar-cfamily-${{ github.ref_name }}-
+            sonar-cfamily-
+
       - name: Sonar scan skipped (no token)
         if: env.HAS_SONAR_TOKEN != 'true'
         run: echo "SONAR_TOKEN ausente; scan pulado (configure o segredo para habilitar)."
       # Fonte unica de analise: este scanner CLI (com cobertura). O Automatic
       # Analysis do SonarQube Cloud deve ficar DESLIGADO (ver docs/ci-cd-review.md).
+      # Versao ENXUTA em PRs para develop; COMPLETA em push (base do PR develop -> main).
       - name: Sonar scan
         if: env.HAS_SONAR_TOKEN == 'true'
         shell: pwsh
         run: |
           $scanner = Get-ChildItem .sonar-cli -Recurse -Filter sonar-scanner.bat | Select-Object -First 1
-          & $scanner.FullName `
-            "-Dsonar.host.url=https://sonarqube.us" `
-            "-Dsonar.token=$env:SONAR_TOKEN" `
-            "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}" `
-            "-Dsonar.cfamily.build-swrap.outputs=false" `
-            "-Dsonar.cfamily.cache.enabled=false" `
-            "-Dsonar.cfamily.threads=$env:NUMBER_OF_PROCESSORS" `
+          $sonarArgs = @(
+            "-Dsonar.host.url=https://sonarqube.us"
+            "-Dsonar.token=$env:SONAR_TOKEN"
+            "-Dsonar.projectVersion=${{ env.CURRENT_VERSION || 'dev' }}"
+            "-Dsonar.cfamily.build-swrap.outputs=false"
+            "-Dsonar.cfamily.cache.enabled=true"
+            "-Dsonar.cfamily.threads=$env:NUMBER_OF_PROCESSORS"
             "-Dsonar.coverageReportPaths=sonar-coverage.xml"
+          )
+
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            # Modo enxuto: limita a execucao simbolica (o gargalo, ~76% do tempo).
+            $sonarArgs += "-Dsonar.cfamily.symbolicExecution.automaticShallowModeThreshold=70"
+            Write-Host "Modo ENXUTO (PR para develop)"
+          } else {
+            Write-Host "Modo COMPLETO (push/develop)"
+          }
+
+          & $scanner.FullName @sonarArgs
           if ($LASTEXITCODE -ne 0) {
             throw "SonarQube scan falhou (exit $LASTEXITCODE). Se a mensagem citar Automatic Analysis, desative-o no SonarQube Cloud."
           }
