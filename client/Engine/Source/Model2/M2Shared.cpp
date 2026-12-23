@@ -134,12 +134,19 @@ static void MakeSkinFileName(const char* fileName, uint32_t profile, char* resul
     snprintf(result + length, resultSize - length, "%02d.skin", profile);
 }
 
+// HARDENING: a soma offset + sizeof(T) * count pode estourar 32 bits com um M2
+// malformado; a comparacao precisa ser feita em 64 bits.
+template <class T>
+static bool M2RangeFits(uint32_t offset, uint32_t count, uint32_t size) {
+    return offset <= size && static_cast<uint64_t>(offset) + static_cast<uint64_t>(sizeof(T)) * count <= size;
+}
+
 // VERIFY: b5295fba manual
 // OFFSET: [0x00835AE0, 0x00835B30, 0x00835B80, 0x00835BD0, 0x00835C20, 0x00835DF0, 0x00835E40]
 template <class T>
 int32_t M2Init(uint8_t* base, uint32_t size, const M2Data& data, M2Array<T>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(T) * array.m_count > size) {
+        if (!M2RangeFits<T>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -154,7 +161,7 @@ int32_t M2Init(uint8_t* base, uint32_t size, const M2Data& data, M2Array<T>& arr
 template <class T>
 int32_t M2Init(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Array<T> >& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Array<T>) * array.m_count > size) {
+        if (!M2RangeFits<M2Array<T>>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -236,7 +243,7 @@ int32_t M2Init(uint8_t* base, uint32_t size, const M2Data& data, M2Track<T>& tra
 template <>
 int32_t M2Init<M2Sequence>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Sequence>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Sequence) * array.m_count > size) {
+        if (!M2RangeFits<M2Sequence>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -721,7 +728,7 @@ void CM2Shared::SubstituteSimpleShaders() {
 template <>
 int32_t M2Init<M2Texture>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Texture>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Texture) * array.m_count > size) {
+        if (!M2RangeFits<M2Texture>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -817,7 +824,7 @@ uint32_t CM2Shared::AllocInstances(uint32_t count) {
 template <>
 int32_t M2Init<M2Event>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Event>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Event) * array.m_count > size) {
+        if (!M2RangeFits<M2Event>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1318,7 +1325,7 @@ int32_t CM2Shared::InitializeSkinProfile() {
 template <>
 int32_t M2Init<M2Color>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Color>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Color) * array.m_count > size) {
+        if (!M2RangeFits<M2Color>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1341,7 +1348,7 @@ int32_t M2Init<M2Color>(uint8_t* base, uint32_t size, const M2Data& data, M2Arra
 template <>
 int32_t M2Init<M2TextureWeight>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2TextureWeight>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2TextureWeight) * array.m_count > size) {
+        if (!M2RangeFits<M2TextureWeight>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1394,7 +1401,7 @@ int32_t CM2Shared::FinishLoadingSkinProfile(uint32_t size) {
 template <>
 int32_t M2Init<M2CompBone>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2CompBone>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2CompBone) * array.m_count > size) {
+        if (!M2RangeFits<M2CompBone>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1417,7 +1424,7 @@ int32_t M2Init<M2CompBone>(uint8_t* base, uint32_t size, const M2Data& data, M2A
 template <>
 int32_t M2Init<M2TextureTransform>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2TextureTransform>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2TextureTransform) * array.m_count > size) {
+        if (!M2RangeFits<M2TextureTransform>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1440,7 +1447,7 @@ int32_t M2Init<M2TextureTransform>(uint8_t* base, uint32_t size, const M2Data& d
 template <>
 int32_t M2Init<M2Attachment>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Attachment>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Attachment) * array.m_count > size) {
+        if (!M2RangeFits<M2Attachment>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1461,7 +1468,7 @@ int32_t M2Init<M2Attachment>(uint8_t* base, uint32_t size, const M2Data& data, M
 template <>
 int32_t M2Init<M2Light>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Light>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Light) * array.m_count > size) {
+        if (!M2RangeFits<M2Light>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1484,7 +1491,7 @@ int32_t M2Init<M2Light>(uint8_t* base, uint32_t size, const M2Data& data, M2Arra
 template <>
 int32_t M2Init<M2Camera>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Camera>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Camera) * array.m_count > size) {
+        if (!M2RangeFits<M2Camera>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1507,7 +1514,7 @@ int32_t M2Init<M2Camera>(uint8_t* base, uint32_t size, const M2Data& data, M2Arr
 template <>
 int32_t M2Init<M2Ribbon>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Ribbon>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Ribbon) * array.m_count > size) {
+        if (!M2RangeFits<M2Ribbon>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
@@ -1535,7 +1542,7 @@ int32_t M2Init(uint8_t* base, uint32_t size, const M2Data& data, M2Particle& par
 template <>
 int32_t M2Init<M2Particle>(uint8_t* base, uint32_t size, const M2Data& data, M2Array<M2Particle>& array) {
     if (s_sequenceIndex == 0xFFFFFFFF) {
-        if (array.m_offset > size || array.m_offset + sizeof(M2Particle) * array.m_count > size) {
+        if (!M2RangeFits<M2Particle>(array.m_offset, array.m_count, size)) {
             return 0;
         }
 
