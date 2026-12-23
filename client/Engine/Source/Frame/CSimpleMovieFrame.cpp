@@ -543,10 +543,10 @@ int32_t CSimpleMovieFrame::OpenVideo(const char* fileName) {
         }
 
         if (layoutFound) {
-            this->m_frameBuffer = static_cast<uint8_t*>(SMemAlloc(4 * s_frameWidth[this->m_layout] * s_frameHeight[this->m_layout], __FILE__, __LINE__, 0));
+            this->m_frameBuffer = static_cast<uint8_t*>(SMemAlloc(static_cast<size_t>(s_frameWidth[this->m_layout]) * s_frameHeight[this->m_layout] * 4, __FILE__, __LINE__, 0));
 
             if (this->m_frameBuffer) {
-                memset(this->m_frameBuffer, 0, 4 * s_frameWidth[this->m_layout] * s_frameHeight[this->m_layout]);
+                memset(this->m_frameBuffer, 0, static_cast<size_t>(s_frameWidth[this->m_layout]) * s_frameHeight[this->m_layout] * 4);
 
                 int32_t created = 1;
                 CGxTexFlags flags(GxTex_Linear, 0, 0, 0, 0, 0, 1);
