@@ -2932,7 +2932,7 @@ void CGxDeviceD3d9Ex::TexDestroy(CGxTex* texId) {
     texId->m_link2.Unlink();
 
     if (texId->m_apiSpecificData2) {
-        delete[] static_cast<uint8_t*>(texId->m_apiSpecificData2);
+        SMemFree(texId->m_apiSpecificData2, __FILE__, __LINE__, 0);
         texId->m_apiSpecificData2 = nullptr;
     }
 
@@ -4291,7 +4291,7 @@ void CGxDeviceD3d9Ex::ITexForceRecreation(int32_t all) {
 
         if (all || texId->m_flags.m_renderTarget) {
             if (texId->m_apiSpecificData2) {
-                delete[] static_cast<uint8_t*>(texId->m_apiSpecificData2);
+                SMemFree(texId->m_apiSpecificData2, __FILE__, __LINE__, 0);
                 texId->m_apiSpecificData2 = nullptr;
             }
 

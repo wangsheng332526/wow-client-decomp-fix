@@ -1487,7 +1487,7 @@ SESoundInternal::~SESoundInternal() {
     }
 
     if (this->m_dspChainName) {
-        delete[] this->m_dspChainName;
+        SMemFree(this->m_dspChainName, __FILE__, __LINE__, 0);
         this->m_dspChainName = nullptr;
     }
 }

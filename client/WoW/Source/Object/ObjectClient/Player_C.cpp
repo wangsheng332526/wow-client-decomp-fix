@@ -827,7 +827,7 @@ void CGPlayer_C::Shutdown() {
     s_tabardSavePending = 0;
 
     if (s_inspectData) {
-        delete s_inspectData;
+        SMemFree(s_inspectData, __FILE__, __LINE__, 0);
         s_inspectData = nullptr;
     }
 
@@ -9452,7 +9452,7 @@ int32_t Packet_Group_9(void* param, NETMESSAGE msgId, uint32_t time, CDataStore*
                 CGChat::AddChatMessage(text, CHAT_MSG_SYSTEM, nullptr, 0, nullptr, nullptr, nullptr, WOWGUID(), 0, WOWGUID(), 0, false, nullptr);
             }
 
-            operator delete(roll);
+            SMemFree(roll, __FILE__, __LINE__, 0);
             return 1;
         }
 
