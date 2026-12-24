@@ -1316,7 +1316,7 @@ void SE2::CaptureWork() {
             if (ptr1 && len1) {
                 s_captureCallbacks->ProcessData(static_cast<int16_t*>(ptr1), len1 / sizeof(int16_t));
             } else {
-                SE2::Log_Write(__LINE__, __FILE__, FMOD_OK, "*** SoundEngine_CaptureWork : Lock failed! (%d, %d) %s", ptr1, len1, FMOD_ErrorString(result));
+                SE2::Log_Write(__LINE__, __FILE__, FMOD_OK, "*** SoundEngine_CaptureWork : Lock failed! (%p, %u) %s", ptr1, len1, FMOD_ErrorString(result));
             }
 
             if (ptr2 && len2) {
