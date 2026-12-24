@@ -1526,7 +1526,7 @@ bool CGLCD::LoadLCDBitmap(int32_t screen, XMLNode* node, CStatus* status) {
             const char* data = node->GetAttributeByName("data");
 
             if (!data || !*data) {
-                status->Add(STATUS_WARNING, "LCD Bitmap (name: %S) has no data", name);
+                status->Add(STATUS_WARNING, "LCD Bitmap (name: %s) has no data", name);
                 return false;
             }
 

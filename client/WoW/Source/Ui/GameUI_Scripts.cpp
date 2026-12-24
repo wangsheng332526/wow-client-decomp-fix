@@ -1145,7 +1145,7 @@ static int32_t Script_SetBaseMip(lua_State* L) {
 
     CVar* var = CVar::Lookup("baseMip");
     char value[16];
-    SStrPrintf(value, sizeof(value), "%d", 1.0 - lua_tonumber(L, 1));
+    SStrPrintf(value, sizeof(value), "%d", static_cast<int32_t>(1.0 - lua_tonumber(L, 1)));
     var->Set(value, true, false, false, true);
     return 0;
 }
