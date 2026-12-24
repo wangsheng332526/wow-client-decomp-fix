@@ -6873,15 +6873,14 @@ void CM2Model::SetBoneSequence(uint32_t boneId, uint32_t sequenceId, uint32_t va
                 }
             }
         } else {
-            for (index = 0; index < data->m_sequences.m_count; index++) {
-                if (data->m_sequences[index].m_id == fallback.m_id) {
+            uint32_t sequenceIndex = 0;
+            for (; sequenceIndex < data->m_sequences.m_count; sequenceIndex++) {
+                if (data->m_sequences[sequenceIndex].m_id == fallback.m_id) {
                     break;
                 }
             }
 
-            if (index >= data->m_sequences.m_count) {
-                index = 0xFFFF;
-            }
+            index = sequenceIndex < data->m_sequences.m_count && sequenceIndex < 0xFFFF ? static_cast<uint16_t>(sequenceIndex) : 0xFFFF;
         }
 
         this->PickRandomSequenceVariation(&variation, &index);
