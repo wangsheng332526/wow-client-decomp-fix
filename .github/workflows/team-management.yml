@@ -115,7 +115,7 @@ jobs:
 
   merge-to-main:
     needs: verify
-    if: needs.verify.outputs.ready_to_merged == 'true' && github.event_name == 'pull_request'
+    if: needs.verify.outputs.ready_to_merge == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
