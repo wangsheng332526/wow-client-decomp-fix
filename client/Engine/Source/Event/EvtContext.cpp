@@ -34,8 +34,14 @@ EvtContext::~EvtContext() {
     this->m_queueSyncKeyDownList.Clear();
 
     for (uint32_t i = 1; i < this->m_timerIdTable.m_allocArray.Count(); i++) {
-        // Alocado com placement new sobre SMemAlloc (IEvtTimerSet): libera com o dono.
-        SMemFree(this->m_timerIdTable.m_allocArray[i], __FILE__, __LINE__, 0);
+        EvtTimer* timer = this->m_timerIdTable.m_allocArray[i];
+
+        if (timer) {
+            // Alocado com placement new sobre SMemAlloc (IEvtTimerSet): executa o
+            // destrutor para desvincular de m_timerQueue antes de liberar com o dono.
+            timer->~EvtTimer();
+            SMemFree(timer, __FILE__, __LINE__, 0);
+        }
     }
 
     PropDeleteContext(this->m_propContext);

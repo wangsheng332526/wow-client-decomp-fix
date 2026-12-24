@@ -9008,7 +9008,7 @@ static void RandomRollNameQueryCallback(int32_t id, const WOWGUID& guid, void* p
         }
     }
 
-    operator delete(roll);
+    SMemFree(roll, __FILE__, __LINE__, 0);
 }
 
 // VERIFY: 7e47e286 manual
