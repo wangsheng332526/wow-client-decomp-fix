@@ -322,8 +322,13 @@ int32_t CSimpleMovieFrame::ParseAVIFile(const char* fileName) {
                     size -= 4;
 
                     if (!SStrCmpI(&chunk[0], "hdrl", 4)) {
+                        if (header) {
+                            SMemFree(header, __FILE__, __LINE__, 0);
+                            header = nullptr;
+                        }
+
                         headerSize = size;
-                        header = static_cast<char*>(alloca(size));
+                        header = static_cast<char*>(SMemAlloc(size, __FILE__, __LINE__, 0));
 
                         if (!SFileReadFile(file, header, size, nullptr, nullptr, 0)) {
                             break;
@@ -335,8 +340,13 @@ int32_t CSimpleMovieFrame::ParseAVIFile(const char* fileName) {
                         SFile::SetFilePointer(file, size, nullptr, 1);
                     }
                 } else if (!SStrCmpI(&chunk[0], "idx1", 4)) {
+                    if (index) {
+                        SMemFree(index, __FILE__, __LINE__, 0);
+                        index = nullptr;
+                    }
+
                     indexSize = size;
-                    index = static_cast<char*>(alloca(size));
+                    index = static_cast<char*>(SMemAlloc(size, __FILE__, __LINE__, 0));
 
                     if (!SFileReadFile(file, index, size, nullptr, nullptr, 0)) {
                         break;
@@ -424,6 +434,14 @@ int32_t CSimpleMovieFrame::ParseAVIFile(const char* fileName) {
 
             this->m_videoPos = this->m_videoData;
             result = 1;
+        }
+
+        if (header) {
+            SMemFree(header, __FILE__, __LINE__, 0);
+        }
+
+        if (index) {
+            SMemFree(index, __FILE__, __LINE__, 0);
         }
     }
 
