@@ -127,4 +127,5 @@ jobs:
           echo "PR title format check passed"
 
       - name: Merge develop to main
-        run: echo "Sem acao de merge: a action semantica anterior nao existe mais no upstream."
+        run: |
+          echo "Sem acao de merge: a action semantica anterior nao existe mais no upstream."
